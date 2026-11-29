@@ -185,10 +185,13 @@ function openSource(s, { push = true } = {}) {
   const pos = peers.findIndex((p) => p.id === s.id);
   $("rFav").textContent = s.domain[0].toUpperCase();
   $("rDomain").textContent = s.domain;
-  $("rMeta").textContent = `${catOf(s.category)?.label || ""}${pos >= 0 ? ` · ${pos + 1} of ${peers.length}` : ""}${s.status === "pending" ? " · preview" : ""}`;
+  $("rMeta").textContent = `${pos >= 0 ? `${pos + 1} of ${peers.length}` : ""}${s.status === "pending" ? " · preview" : ""}`;
   $("openBtn").href = s.url; $("fbOpen").href = s.url;
 
+  // labels: category, then perspective / topics, then country
   const tags = [];
+  const cat = catOf(s.category);
+  if (cat) tags.push(`<span class="tag"><i class="dot" style="--c:${cat.color}"></i>${cat.label}</span>`);
   if (s.category === "geo" && s.perspective) {
     const o = SUB_FILTERS.geo.options.find((x) => x.id === s.perspective);
     tags.push(`<button class="tag tag--rating" data-rating="${o.id}" aria-label="Saorsa rating: ${o.label}. How we rate">${o.label}</button>`);
@@ -197,6 +200,7 @@ function openSource(s, { push = true } = {}) {
     const o = SUB_FILTERS[s.category]?.options.find((x) => x.id === t);
     if (o) tags.push(`<span class="tag">${o.label}${i === 0 && s.topics.length > 1 ? " <small>main</small>" : ""}</span>`);
   });
+  if (s.country) tags.push(`<span class="tag">${COUNTRY_NAMES[s.country] || s.country}</span>`);
   $("rTags").innerHTML = tags.join("");
   $("saveBtn").classList.toggle("is-on", state.saved.includes(s.id));
 
@@ -246,6 +250,8 @@ function visibleFor(s) {
   const v = visible();
   return v.some((x) => x.id === s.id) ? v : state.sources.filter((x) => x.category === s.category).sort(byName);
 }
+
+const COUNTRY_NAMES = { UK: "UK", US: "USA", CA: "Canada", AU: "Australia", NZ: "New Zealand", IE: "Ireland" };
 
 /* ---------------- does the publisher allow framing? ---------------- */
 // Some sites refuse to be shown inside other sites; the browser then shows a
