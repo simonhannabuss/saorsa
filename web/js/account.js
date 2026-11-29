@@ -88,6 +88,20 @@ const wireEyes = (root) => root.querySelectorAll("[data-eye]").forEach((b) => b.
   b.classList.toggle("is-on", show); b.setAttribute("aria-label", show ? "Hide password" : "Show password");
 }));
 const modalEl = () => $("modalRoot").querySelector(".modal");
+/** Problems while a sign-in box is open show inside the box (a toast would sit under the blur). */
+function say(msg) {
+  const m = modalEl();
+  if (!modalOpen() || !m) return ctx.toast(msg);
+  let p = m.querySelector(".m-error");
+  if (!p) {
+    p = document.createElement("p"); p.className = "m-error"; p.setAttribute("role", "alert");
+    const anchor = m.querySelector("form .m-btn, #siVerify, form button[type=submit]");
+    anchor ? anchor.before(p) : m.appendChild(p);
+  }
+  p.textContent = msg;
+  if (!calm()) p.animate([{ opacity: 0, transform: "translateY(-3px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "ease-out" });
+  m.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", () => p.remove(), { once: true }));
+}
 const busyBtn = (btn, on, label) => { btn.disabled = on; if (label) btn.innerHTML = label; };
 
 /** opts.site: the site they were saving (shows "Sign in to save …"). opts.after: run once signed in.
@@ -132,28 +146,28 @@ export function openSignIn(opts = {}) {
     $("siForgot").addEventListener("click", () => forgotStep({ ...opts, email: $("siEmail").value.trim() }));
     $("siCode").addEventListener("click", async () => {
       const em = $("siEmail").value.trim();
-      if (!em || !$("siEmail").checkValidity()) { $("siEmail").focus(); return ctx.toast("Enter your email first."); }
+      if (!em || !$("siEmail").checkValidity()) { $("siEmail").focus(); return say("Enter your email first."); }
       $("siCode").disabled = true;
       try { const req = await requestCode(em); codeStep(req, opts); }
-      catch (err) { console.error(err); ctx.toast("Couldn’t send a code just now. Please try again."); $("siCode").disabled = false; }
+      catch (err) { console.error(err); say("Couldn’t send a code just now. Please try again."); $("siCode").disabled = false; }
     });
   }
   $("siForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const em = $("siEmail").value.trim(), pw = $("siPass").value;
-    if (!em || !$("siEmail").checkValidity()) { $("siEmail").focus(); return ctx.toast("Check the email address."); }
-    if (!pw) { $("siPass").focus(); return ctx.toast("Enter your password."); }
-    if (mode === "create" && pw.length < MIN_PASSWORD) { $("siPass").focus(); return ctx.toast(`Use at least ${MIN_PASSWORD} characters.`); }
+    if (!em || !$("siEmail").checkValidity()) { $("siEmail").focus(); return say("Check the email address."); }
+    if (!pw) { $("siPass").focus(); return say("Enter your password."); }
+    if (mode === "create" && pw.length < MIN_PASSWORD) { $("siPass").focus(); return say(`Use at least ${MIN_PASSWORD} characters.`); }
     busyBtn(go, true, mode === "create" ? "Creating account…" : "Signing in…");
     try {
       const s = mode === "create" ? await createAccount({ name: $("siName").value.trim(), email: em, password: pw }) : await signInWithPassword(em, pw);
       welcomeStep(s, opts);
     } catch (err) {
       busyBtn(go, false, goLabel);
-      if (mode === "create") return ctx.toast(err.exists || err.message?.startsWith("Use") ? err.message : "Couldn’t create the account just now. Please try again.");
-      if (err.status === 400) { $("siPass").select(); return ctx.toast("That email and password don’t match. Try again, or use Forgot password."); }
-      if (err.status === 429) return ctx.toast("Too many tries — wait a minute and try again.");
-      ctx.toast("Couldn’t sign in just now. Please try again.");
+      if (mode === "create") return say(err.exists || err.message?.startsWith("Use") ? err.message : "Couldn’t create the account just now. Please try again.");
+      if (err.status === 400) { $("siPass").select(); return say("That email and password don’t match. Try again, or use Forgot password."); }
+      if (err.status === 429) return say("Too many tries — wait a minute and try again.");
+      say("Couldn’t sign in just now. Please try again.");
     }
   });
   setTimeout(() => (email && mode === "signin" ? $("siPass") : mode === "create" ? $("siName") : $("siEmail"))?.focus(), 30);
@@ -171,10 +185,10 @@ function forgotStep(opts) {
   modalEl().querySelector("[data-mback]").addEventListener("click", () => openSignIn(opts));
   $("fpForm").addEventListener("submit", async (e) => {
     e.preventDefault(); const em = $("fpEmail").value.trim();
-    if (!em || !$("fpEmail").checkValidity()) { $("fpEmail").focus(); return ctx.toast("Check the email address."); }
+    if (!em || !$("fpEmail").checkValidity()) { $("fpEmail").focus(); return say("Check the email address."); }
     busyBtn($("fpGo"), true, "Sending…");
     try { await requestPasswordReset(em); }
-    catch (err) { busyBtn($("fpGo"), false, `Send reset link ${I.arrow}`); return ctx.toast(err.status === 429 ? "Too many tries — wait a minute and try again." : "Couldn’t send that just now. Please try again."); }
+    catch (err) { busyBtn($("fpGo"), false, `Send reset link ${I.arrow}`); return say(err.status === 429 ? "Too many tries — wait a minute and try again." : "Couldn’t send that just now. Please try again."); }
     swapModal(`${topBar()}<div class="m-welcome"><span class="m-avatar">${I.mail}</span>
       <h2 class="m-title">Check your email</h2>
       <p class="m-sub">If there’s an account for <b>${esc(em)}</b>, a link to set a new password is on its way. It works for 30 minutes.</p></div>
@@ -199,13 +213,13 @@ export function openResetPassword(token) {
   wireEyes(modalEl());
   $("rsForm").addEventListener("submit", async (e) => {
     e.preventDefault(); const a = $("rsPass").value, b = $("rsPass2").value;
-    if (a.length < MIN_PASSWORD) { $("rsPass").focus(); return ctx.toast(`Use at least ${MIN_PASSWORD} characters.`); }
-    if (a !== b) { $("rsPass2").select(); return ctx.toast("The two passwords don’t match."); }
+    if (a.length < MIN_PASSWORD) { $("rsPass").focus(); return say(`Use at least ${MIN_PASSWORD} characters.`); }
+    if (a !== b) { $("rsPass2").select(); return say("The two passwords don’t match."); }
     busyBtn($("rsGo"), true, "Saving…");
     try { await confirmPasswordReset(token, a); }
     catch (err) {
       busyBtn($("rsGo"), false, `Save password ${I.arrow}`);
-      return ctx.toast(err.status === 400 ? "That link has expired or was already used. Ask for a new one." : "Couldn’t save that just now. Please try again.");
+      return say(err.status === 400 ? "That link has expired or was already used. Ask for a new one." : "Couldn’t save that just now. Please try again.");
     }
     signOut(); // the server signs out every device when a password changes
     openSignIn({ mode: "signin" });
@@ -243,7 +257,7 @@ function codeStep(req, opts) {
   const go = async () => {
     if (busy) return; busy = true;
     try { const s = await verifyCode(req, code()); clearInterval(timer); welcomeStep(s, opts); }
-    catch (err) { busy = false; ctx.toast(err.status ? "That code didn’t work. Check it or send a new one." : err.message); boxes.forEach((b) => (b.value = "")); boxes[0].focus(); }
+    catch (err) { busy = false; say(err.status ? "That code didn’t work. Check it or send a new one." : err.message); boxes.forEach((b) => (b.value = "")); boxes[0].focus(); }
   };
   boxes.forEach((b, i) => {
     b.addEventListener("input", () => {
