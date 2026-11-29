@@ -768,12 +768,12 @@ body.is-account .toast { left: 50%; }
 .sup--plans { cursor: pointer; transition: border-color .2s, background .2s; }
 .sup--plans:hover, .sup--plans:focus-visible { border-color: rgba(255,255,255,.22); outline: none; }
 .sup--plans, .sup--plans * { cursor: pointer; }
-.sup--plans .tier--hi { background: #333336; border: 1.5px solid rgba(255,255,255,.85); }
-.sup--plans:hover .tier--hi { border-color: #fff; }
+.sup--plans .tier--hi { background: #333336; border: 1.5px solid rgba(255,255,255,.45); }
+.sup--plans:hover .tier--hi { border-color: rgba(255,255,255,.6); }
 .sup--give { background: #262628; }
 .sup--give .m-label { margin: 0; }
 /* Phase 9: Supporter plan stands out */
-.plan--hi { background: #333336; border: 1.5px solid rgba(255,255,255,.85); box-shadow: 0 8px 28px rgba(0,0,0,.35); }
+.plan--hi { background: #333336; border: 1.5px solid rgba(255,255,255,.45); box-shadow: 0 8px 28px rgba(0,0,0,.35); }
 .plan__btn--white { background: #fff; color: #1c1c1e; }
 .plan__btn--white:hover { background: #e9e9ec; color: #1c1c1e; }
 .platforms { grid-template-columns: 1fr; }
