@@ -12,6 +12,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Quicksand:wght@500;600;700&family=Raleway:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/saorsa.css">
+  <script>
+    // Remove any background script ("service worker") and saved copies left by the old site.
+    if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+    if (window.caches) caches.keys().then((ks) => ks.forEach((k) => caches.delete(k))).catch(() => {});
+  </script>
 </head>
 <body>
   <!-- Animated background: video + 45% overlay + cursor glow + grain -->
