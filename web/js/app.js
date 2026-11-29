@@ -344,7 +344,10 @@ function showFallback(s, kind) {
     ? "This publisher doesn’t allow its pages to be shown inside other sites. Nothing’s wrong — it just needs a tab of its own."
     : "It may be down for a moment, or it may have moved. You can try again or open it directly.";
   $("fbRetry").classList.toggle("is-hidden", blocked);
-  $("fbReport").classList.toggle("is-hidden", blocked);
+  // blocked sites can still break: offer the full report page; "didn't load" keeps the one-tap report
+  $("fbReport").classList.remove("is-hidden");
+  $("fbReport").textContent = blocked ? "Not working in a new tab either? Report it" : "⚑ Report as broken";
+  $("fbReport").dataset.mode = blocked ? "page" : "quick";
   $("fbAlwaysRow").classList.toggle("is-hidden", !blocked);
   $("fbAlways").checked = alwaysTab().includes(s.id);
   $("fallback").classList.remove("is-hidden");
@@ -690,7 +693,7 @@ $("nlOpen").addEventListener("click", hideNotLoading);
 $("nlReport").addEventListener("click", () => { const s = state.current; hideNotLoading(); if (s) openReport(s, "broken"); });
 $("ldWait").addEventListener("click", keepWaiting);
 $("ldReport").addEventListener("click", () => reportBroken(loading.site || state.current));
-$("fbReport").addEventListener("click", () => reportBroken());
+$("fbReport").addEventListener("click", (e) => (e.currentTarget.dataset.mode === "page" ? openReport(state.current, "broken") : reportBroken()));
 
 window.addEventListener("popstate", () => routeFromHash(false));
 window.addEventListener("resize", () => { if (!state.catsOpen) renderCats(); });
