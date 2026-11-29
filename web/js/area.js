@@ -108,7 +108,7 @@ function render() {
   el.innerHTML = `${navHTML()}<div class="area-scroll"><div class="area-main">${page.html(current.opts)}</div></div>`;
   el.onclick = onClick;
   page.wire?.(el.querySelector(".area-main"), current.opts);
-  el.querySelector(".area-scroll").scrollTop = 0;
+  el.querySelector(".area-scroll").scrollTo({ top: 0, behavior: "instant" });
 }
 
 function onClick(e) {

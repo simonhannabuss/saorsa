@@ -814,3 +814,14 @@ body.is-account .toast { left: 50%; }
 .nl-pill .nl-x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
 @media (max-width: 760px) { .nl-pill { bottom: calc(92px + env(safe-area-inset-bottom)); font-size: 12px; } .nl-pill span { display: none; } }
 .link-danger:hover { text-decoration: underline; }
+/* Graceful motion: soft page fades and smoother scrolling */
+#frame { transition: opacity .35s ease; }
+#frame.is-fading { opacity: 0; }
+.list, .area-scroll, .panel__body, .pick-sites { scroll-behavior: smooth; overscroll-behavior: contain; }
+/* the list fades out softly at its top and bottom edges instead of cutting off */
+.list { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 22px), transparent 100%); }
+.tab-panel, .chips, .subfilter { transition: opacity .2s ease; }
+@media (prefers-reduced-motion: reduce) {
+  #frame { transition: none; }
+  .list, .area-scroll, .panel__body, .pick-sites { scroll-behavior: auto; }
+}

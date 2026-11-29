@@ -137,9 +137,16 @@ function rowHTML(s, { star = false, showCat = false } = {}) {
     </li>`;
 }
 
+let listKey = "";
 function renderList() {
   const el = $("list");
   updateCounts();
+  // fade the list in when what it shows changes (tab, category, filters, search) — not on small refreshes
+  const key = [state.tab, state.category, state.sub.join(), state.country, state.sort, state.searching ? state.search.trim() : ""].join("|");
+  if (key !== listKey) {
+    if (listKey) { el.scrollTo({ top: 0, behavior: "instant" }); fadeIn(el, { y: 6, ms: 260 }); }
+    listKey = key;
+  }
   if (state.tab === "saved" && !(state.searching && state.search.trim())) { el.innerHTML = savedListHTML(rowHTML); return; }
   const items = visible();
   let head = "";
@@ -170,6 +177,39 @@ function updateCounts() {
   $("mFilterRow").classList.toggle("is-hidden", state.tab !== "all" || state.searching);
 }
 
+/** Gentler scrolling for notched mouse wheels (trackpads already glide, so they're left alone).
+ *  Works for the source list, the account area, panels and pickers. */
+const wheelState = new WeakMap();
+document.addEventListener("wheel", (e) => {
+  if (calm() || e.ctrlKey || e.shiftKey || e.deltaX) return;
+  const el = e.target.closest?.(".list, .area-scroll, .panel__body, .pick-sites");
+  if (!el || el.scrollHeight <= el.clientHeight) return;
+  const notched = e.deltaMode === 1 || (Math.abs(e.deltaY) >= 100 && Number.isInteger(e.deltaY));
+  const st = wheelState.get(el) || { target: null, raf: 0 };
+  wheelState.set(el, st);
+  if (!notched) { st.target = null; return; }
+  e.preventDefault();
+  const max = el.scrollHeight - el.clientHeight;
+  st.target = Math.max(0, Math.min(max, (st.target ?? el.scrollTop) + (e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY)));
+  const tick = () => {
+    if (st.target === null) { st.raf = 0; return; }
+    const d = st.target - el.scrollTop;
+    if (Math.abs(d) < 0.5) { el.scrollTo({ top: st.target, behavior: "instant" }); st.target = null; st.raf = 0; return; }
+    el.scrollTo({ top: el.scrollTop + d * 0.16, behavior: "instant" });
+    st.raf = requestAnimationFrame(tick);
+  };
+  if (!st.raf) st.raf = requestAnimationFrame(tick);
+}, { passive: false });
+document.addEventListener("pointerdown", (e) => { const el = e.target.closest?.(".list, .area-scroll, .panel__body, .pick-sites"); const st = el && wheelState.get(el); if (st) st.target = null; });
+
+/** A soft fade (and small rise) for anything that has just changed. */
+function fadeIn(el, { y = 0, ms = 240, delay = 0 } = {}) {
+  if (!el || calm()) return;
+  el.getAnimations?.().forEach((a) => a.id === "fade" && a.cancel());
+  const a = el.animate([{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: "none" }], { duration: ms, delay, easing: "cubic-bezier(.22,.8,.24,1)", fill: "backwards" });
+  a.id = "fade";
+}
+
 function renderAll() { renderTabs(); renderCats(); renderSub(); renderList(); renderRail(); }
 
 /* ---------------- reader ---------------- */
@@ -177,9 +217,13 @@ function openSource(s, { push = true } = {}) {
   if (!s) return;
   state.current = s;
   closeArea();
+  const fromHome = !document.body.classList.contains("is-reading");
   document.body.classList.add("is-reading");
   $("home").classList.add("is-hidden");
   $("reader").classList.remove("is-hidden");
+  if (fromHome) fadeIn($("reader"), { ms: 280 });
+  else { fadeIn($("rDomain").parentElement, { ms: 220 }); fadeIn($("rTags"), { ms: 260 }); }
+  $("frame").classList.add("is-fading");
 
   const peers = visibleFor(s);
   const pos = peers.findIndex((p) => p.id === s.id);
@@ -329,6 +373,7 @@ function finishLoading() {
   clearLoadingTimers();
   loading.site = null;
   setBar(100, 200);
+  $("frame").classList.remove("is-fading"); // the page fades up (CSS transition)
   $("loading").classList.add("is-hidden");
   loading.timers.push(setTimeout(() => $("progress").classList.add("is-done"), 220));
   loading.timers.push(setTimeout(() => { $("progress").classList.add("is-hidden"); setBar(0, 0); }, 450));
@@ -344,6 +389,7 @@ function stopLoading() {
 // P7-28: it should load but has been failing → try again, open, or report.
 function showFallback(s, kind) {
   stopLoading();
+  fadeIn($("fallback").firstElementChild, { y: 8, ms: 320 });
   const blocked = kind === "blocked";
   $("fbTitle").textContent = blocked ? `${s.domain} opens in its own tab` : `${s.domain} didn’t load`;
   $("fbText").textContent = blocked
@@ -367,6 +413,7 @@ function goHome({ push = true } = {}) {
   document.body.classList.remove("is-reading");
   $("reader").classList.add("is-hidden");
   $("home").classList.remove("is-hidden");
+  fadeIn($("home"), { ms: 300 });
   stopLoading();
   $("frame").src = "about:blank";
   if (push) history.pushState({}, "", location.pathname + location.search);
@@ -388,7 +435,7 @@ function shuffle() {
 
 function scrollRowIntoView(id) {
   const row = document.querySelector(`.src-row[data-id="${CSS.escape(id)}"]`);
-  row?.scrollIntoView({ block: "nearest" });
+  row?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
 }
 
 /* ---------------- panels ---------------- */
