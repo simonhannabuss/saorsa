@@ -4,7 +4,7 @@ import { loadSources, sendReport, sendSuggestion, sendContact } from "./data.js"
 import { loadSettings, initBackground, initTweakPanel } from "./background.js";
 import { getSession, plan, canSave, previewPlan, setPreviewPlan, PREVIEW, refreshSession } from "./auth.js";
 import { initArea, openArea, closeArea, isOpen as areaOpen } from "./area.js";
-import { initAccount, openSignIn, openPaywall, openAccount, closeAccount, closeModal, lists, savedIds, toggleSaved, afterSaveToast, savedListHTML, handleSavedClick, modalOpen } from "./account.js";
+import { initAccount, openSignIn, openPaywall, openAccount, closeAccount, closeModal, openResetPassword, handleVerifyLink, sendPasswordLink, lists, savedIds, toggleSaved, afterSaveToast, savedListHTML, handleSavedClick, modalOpen } from "./account.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -664,6 +664,13 @@ document.addEventListener("keydown", (e) => {
 });
 
 function routeFromHash(push) {
+  // links from emails: #/reset/TOKEN (new password) and #/verify/TOKEN (confirm email)
+  const em = location.hash.match(/^#\/(reset|verify)\/([\w.-]+)$/);
+  if (em) {
+    history.replaceState(null, "", location.pathname + location.search);
+    if (em[1] === "reset") openResetPassword(em[2]); else handleVerifyLink(em[2]);
+    return;
+  }
   const m = location.hash.match(/^#\/site\/(.+)$/);
   const s = m && findById(decodeURIComponent(m[1]));
   if (s) { state.category = s.category; renderAll(); openSource(s, { push }); }
@@ -722,7 +729,7 @@ function saveSite(s, { quiet = false } = {}) {
 }
 function accountRow() {
   const s = getSession();
-  if (!s) return `<button class="m-link m-account" data-act="account"><span class="avatar">${ICON.user}</span><span class="m-txt">Sign in<small>Free account · email code, no password</small></span>${ICON.chev}</button>`;
+  if (!s) return `<button class="m-link m-account" data-act="account"><span class="avatar">${ICON.user}</span><span class="m-txt">Sign in<small>Free account · save sites, sync settings</small></span>${ICON.chev}</button>`;
   const badge = s.plan === "founder" ? `<small class="gold">★ Founder${s.founderNo ? ` #${String(s.founderNo).padStart(4, "0")}` : ""} · Account</small>`
     : s.plan === "supporter" ? '<small class="gold">♥ Supporter · Account</small>' : "<small>Free · Account</small>";
   return `<button class="m-link m-account" data-act="account"><span class="avatar avatar--txt">${esc(s.name[0].toUpperCase())}</span><span class="m-txt">${esc(s.name)}${badge}</span>${ICON.chev}</button>`;
@@ -877,7 +884,7 @@ initAccount({
 initArea({
   store, toast, prefs, savePrefs, setRolled, showSavedTab, openSignIn, openHowWeRate: () => openHowWeRate(null),
   findById: (id) => findById(id), allSources: () => state.sources, current: () => state.current,
-  recent: () => state.recent.map(findById).filter(Boolean), lists, savedIds,
+  recent: () => state.recent.map(findById).filter(Boolean), lists, savedIds, sendPasswordLink,
   beforeOpen: () => { closePanel(); if (modalOpen()) closeModal(); hideRating?.(); },
 });
 const bgApi = initBackground(settings);

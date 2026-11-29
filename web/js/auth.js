@@ -1,7 +1,8 @@
-// Accounts: sign in with an email code (P7-L1–L3), plan (Free / Supporter / Founder).
+// Accounts: sign in with email + password, or with an emailed code as a
+// backup; plan (Free / Supporter / Founder).
 //
-// With POCKETBASE_URL set, this uses PocketBase's one-time-password sign-in
-// (users collection, OTP turned on). Without a server it runs in PREVIEW mode:
+// With POCKETBASE_URL set, this uses PocketBase's own password and
+// one-time-password sign-in (users collection). Without a server it runs in PREVIEW mode:
 // no email is sent, any 6 digits sign you in, and the plan comes from the
 // tweak panel (press T → "Preview account as"). Nothing leaves the browser.
 import { POCKETBASE_URL, ACCOUNTS_LIVE } from "./config.js";
@@ -41,7 +42,7 @@ async function pb(path, body, token) {
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.message || `Error ${res.status}`), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(data.message || `Error ${res.status}`), { status: res.status, data: data.data || {} });
   return data;
 }
 
@@ -55,20 +56,75 @@ export async function requestCode(email) {
   return { otpId, email };
 }
 
+const toSession = (token, record, isNew = false) => ({
+  email: record.email, name: record.name || nameFrom(record.email), id: record.id, token,
+  plan: record.founder ? "founder" : record.supporter ? "supporter" : "free",
+  founderNo: record.founder_number || null, joined: record.created, verified: !!record.verified, isNew,
+});
+const previewSession = (email, name, isNew) => {
+  const p = previewPlan();
+  return { email, name: name || nameFrom(email), plan: p, founderNo: p === "founder" ? 127 : null, joined: new Date().toISOString(), preview: true, isNew };
+};
+export const MIN_PASSWORD = 10;
+
+/** Sign in with email + password. */
+export async function signInWithPassword(email, password) {
+  let s;
+  if (PREVIEW) s = previewSession(email, null, false);
+  else {
+    const { token, record } = await pb("/api/collections/users/auth-with-password", { identity: email, password });
+    s = toSession(token, record);
+  }
+  setSession(s);
+  return s;
+}
+
+/** New account with a password. Sends the confirm-your-email link, then signs in. */
+export async function createAccount({ name, email, password }) {
+  if (password.length < MIN_PASSWORD) throw new Error(`Use at least ${MIN_PASSWORD} characters.`);
+  let s;
+  if (PREVIEW) s = previewSession(email, name, true);
+  else {
+    try { await pb("/api/collections/users/records", { name, email, password, passwordConfirm: password }); }
+    catch (err) {
+      if (err.data?.email) throw Object.assign(new Error("There’s already an account with this email. Sign in instead, or reset your password."), { exists: true });
+      if (err.data?.password) throw new Error(`Use at least ${MIN_PASSWORD} characters.`);
+      throw err;
+    }
+    await pb("/api/collections/users/request-verification", { email }).catch(() => {});
+    const { token, record } = await pb("/api/collections/users/auth-with-password", { identity: email, password });
+    s = toSession(token, record, true);
+  }
+  setSession(s);
+  return s;
+}
+
+/** Emails a link to set a new password (works for anyone, even code-only accounts). */
+export async function requestPasswordReset(email) {
+  if (PREVIEW) return;
+  await pb("/api/collections/users/request-password-reset", { email });
+}
+/** From the emailed link: saorsa.space/#/reset/TOKEN */
+export async function confirmPasswordReset(token, password) {
+  if (password.length < MIN_PASSWORD) throw new Error(`Use at least ${MIN_PASSWORD} characters.`);
+  if (PREVIEW) return;
+  await pb("/api/collections/users/confirm-password-reset", { token, password, passwordConfirm: password });
+}
+/** From the emailed link: saorsa.space/#/verify/TOKEN */
+export async function confirmVerification(token) {
+  if (PREVIEW) return;
+  await pb("/api/collections/users/confirm-verification", { token });
+  const s = getSession(); if (s) setSession({ ...s, verified: true });
+}
+
 /** Step 2: check the 6-digit code. Resolves to the session, or throws. */
 export async function verifyCode({ otpId, email }, code) {
   if (!/^\d{6}$/.test(code)) throw new Error("Enter all 6 digits.");
   let s;
-  if (PREVIEW) {
-    const p = previewPlan();
-    s = { email, name: nameFrom(email), plan: p, founderNo: p === "founder" ? 127 : null, joined: new Date().toISOString(), preview: true, isNew: !getSession() };
-  } else {
+  if (PREVIEW) s = previewSession(email, null, !getSession());
+  else {
     const { token, record } = await pb("/api/collections/users/auth-with-otp", { otpId, password: code });
-    s = {
-      email: record.email, name: record.name || nameFrom(record.email), id: record.id, token,
-      plan: record.founder ? "founder" : record.supporter ? "supporter" : "free",
-      founderNo: record.founder_number || null, joined: record.created, isNew: !record.name,
-    };
+    s = toSession(token, record, !record.name);
   }
   setSession(s);
   return s;
@@ -84,7 +140,7 @@ export async function refreshSession() {
   if (PREVIEW || !s?.token) return;
   try {
     const { token, record } = await pb("/api/collections/users/auth-refresh", {}, s.token);
-    setSession({ ...s, token, name: record.name || s.name, email: record.email,
+    setSession({ ...s, token, name: record.name || s.name, email: record.email, verified: !!record.verified,
       plan: record.founder ? "founder" : record.supporter ? "supporter" : "free", founderNo: record.founder_number || null });
   } catch (err) {
     if (err.status === 401 || err.status === 403 || err.status === 404) setSession(null);

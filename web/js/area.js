@@ -145,7 +145,7 @@ PAGES.overview = {
       free: ["Free", "Saorsa stays free to read, always", ["Every source & category", "Search & Shuffle", "Recent history on this device"]] }[s.plan] || ["Free", "", []];
     const savedRows = l.flatMap((x) => x.items.map((id) => [ctx.findById(id), x.name])).filter(([src]) => src).slice(0, 4);
     return `<header class="area-head area-head--profile"><span class="m-avatar m-avatar--lg">${esc((s.name || s.email)[0].toUpperCase())}</span>
-        <div><h1>${esc(s.name)}</h1><p>${esc(s.email)} · signed in with email code</p></div><span class="grow"></span>${badge(s)}
+        <div><h1>${esc(s.name)}</h1><p>${esc(s.email)}${s.verified === false ? " · not confirmed yet" : ""}</p></div><span class="grow"></span>${badge(s)}
         <button class="icon-btn area-x" data-close aria-label="Close">${I.x}</button></header>
       <div class="acc-cards">
         <section class="acc-card"><div class="acc-card__head"><h2>Membership</h2><button class="m-textlink" data-go="membership">${s.plan === "free" ? "See options" : "Details"}</button></div>
@@ -248,7 +248,7 @@ PAGES.settings = {
           ${row("Occasional news from Saorsa", "A few times a year", tog("mailNews", !!p.mailNews))}</section>` : ""}
       </div><div class="area-col-side">
         ${s ? sideCard("Account", `<div class="acc-row"><div class="grow"><b>${esc(s.email)}</b><small>Email</small></div></div>
-            <div class="acc-row"><div class="grow"><b>Email code</b><small>Sign-in method</small></div></div>
+            <div class="acc-row"><div class="grow"><b>Password</b><small>Or a sign-in code by email</small></div><button class="m-textlink" data-act="password">Change</button></div>
             <button class="m-textlink" data-act="download">Download a copy of your data</button>
             <button class="m-textlink danger" data-act="delete">Delete account</button>`)
           : sideCard("Keep settings everywhere", '<p class="acc-muted">Sign in and your settings, saved sites and history follow you to every device.</p>', '<button class="btn btn--accent" data-go="signin">Sign in</button>')}
@@ -267,6 +267,7 @@ PAGES.settings = {
       if (o) { ctx.prefs.openIn = o.dataset.v; main.querySelectorAll("[data-openin] button").forEach((b) => b.classList.toggle("is-on", b === o)); ctx.savePrefs(); return; }
       const act = e.target.closest("[data-act]")?.dataset.act;
       if (act === "download") downloadData();
+      if (act === "password") ctx.sendPasswordLink();
       if (act === "delete" && confirm("Delete your account? Your account, saved lists and settings will be removed. This can’t be undone.")) {
         deleteAccount().catch(() => ctx.toast("Couldn’t reach the server — please try again, or contact us."));
         ["lists", "lastList", "saved", "suggestions", "reports", "contact_messages"].forEach((k) => localStorage.removeItem("saorsa." + k));

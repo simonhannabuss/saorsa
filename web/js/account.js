@@ -1,7 +1,7 @@
 // Sign-in (P7-L1–L3), Founder paywall (NOW · 07), account area (P7-05)
 // and saved lists (NOW · 08). app.js passes in the helpers it owns (ctx).
 import { SUPPORT_LINKS } from "./config.js";
-import { PREVIEW, getSession, plan, canSave, canMakeLists, requestCode, verifyCode, signOut, deleteAccount } from "./auth.js";
+import { PREVIEW, MIN_PASSWORD, getSession, plan, canSave, canMakeLists, requestCode, verifyCode, signInWithPassword, createAccount, requestPasswordReset, confirmPasswordReset, confirmVerification, signOut, deleteAccount } from "./auth.js";
 
 let ctx;
 const $ = (id) => document.getElementById(id);
@@ -20,6 +20,9 @@ const I = {
   card: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>',
   sliders: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
   out: '<svg viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg>',
+  lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
+  user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 19c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg>',
+  eye: '<svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   dots: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>',
 };
 const initial = (s) => esc((s?.name || s?.email || "?")[0].toUpperCase());
@@ -74,37 +77,156 @@ document.addEventListener("keydown", (e) => {
   else if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) e.stopImmediatePropagation(); // no shortcuts behind a modal
 }, true);
 
-/* ================= sign in (P7-L1 / L2 / L3) ================= */
-const stepTag = (n, back) => `<div class="m-step"><span class="m-step__pill">Step ${n} of 3</span><span class="grow"></span>
+/* ================= sign in: password first, email code as backup ================= */
+const topBar = (back) => `<div class="m-step"><span class="grow"></span>
   <button class="icon-btn" ${back ? "data-mback" : "data-mclose"} aria-label="${back ? "Back" : "Close"}">${back ? I.back : I.x}</button></div>`;
+const field = (id, label, icon, type, attrs = "", extra = "") => `<label class="m-field"><span class="m-field__row">${label}${extra}</span>
+  <span class="m-input">${icon}<input id="${id}" type="${type}" ${attrs}>${type === "password" ? `<button type="button" class="m-eye" data-eye="${id}" aria-label="Show password">${I.eye}</button>` : ""}</span></label>`;
+const wireEyes = (root) => root.querySelectorAll("[data-eye]").forEach((b) => b.addEventListener("click", () => {
+  const inp = $(b.dataset.eye); const show = inp.type === "password"; inp.type = show ? "text" : "password";
+  b.classList.toggle("is-on", show); b.setAttribute("aria-label", show ? "Hide password" : "Show password");
+}));
+const modalEl = () => $("modalRoot").querySelector(".modal");
+const busyBtn = (btn, on, label) => { btn.disabled = on; if (label) btn.innerHTML = label; };
 
-/** opts.site: the site they were saving (shows "Sign in to save …"). opts.after: run once signed in. */
+/** opts.site: the site they were saving (shows "Sign in to save …"). opts.after: run once signed in.
+ *  opts.mode: "signin" (default) | "create" */
 export function openSignIn(opts = {}) {
+  const mode = opts.mode || "signin";
+  const email = opts.email ?? getSession()?.email ?? "";
   const ctxLine = opts.site ? `<div class="m-context">${I.star}<span>Sign in to save ${esc(opts.site.domain)}</span></div>` : "";
-  const html = `${stepTag(1)}${ctxLine}
-    <h2 class="m-title">Sign in or create an account</h2>
-    <form id="siForm" class="m-form">
-      <label class="m-field"><span>Email</span>
-        <span class="m-input">${I.mail}<input id="siEmail" type="email" placeholder="alex@example.com" autocomplete="email" required value="${esc(getSession()?.email || "")}"></span></label>
-      <button class="btn btn--accent m-btn" type="submit" id="siSend">Email me a code ${I.arrow}</button>
+  const tabs = `<div class="mini-seg m-tabs" role="tablist"><button type="button" data-mode="signin" class="${mode === "signin" ? "is-on" : ""}">Sign in</button><button type="button" data-mode="create" class="${mode === "create" ? "is-on" : ""}">Create account</button></div>`;
+  const html = mode === "signin" ? `${topBar()}${ctxLine}
+    <h2 class="m-title">Welcome back</h2>${tabs}
+    <form id="siForm" class="m-form" novalidate>
+      ${field("siEmail", "Email", I.mail, "email", `placeholder="alex@example.com" autocomplete="email" required value="${esc(email)}"`)}
+      ${field("siPass", "Password", I.lock, "password", 'autocomplete="current-password" required', '<button type="button" class="m-textlink" id="siForgot">Forgot password?</button>')}
+      <button class="btn btn--accent m-btn" type="submit" id="siGo">Sign in ${I.arrow}</button>
     </form>
     <div class="m-or"><span></span>or<span></span></div>
-    <button class="btn btn--ghost m-btn" id="siGoogle">Continue with Google</button>
-    <p class="m-note">New here? The same email creates your free account — no passwords to remember.</p>`;
+    <button class="btn btn--ghost m-btn" id="siCode">${I.mail} Email me a sign-in code instead</button>
+    ${PREVIEW ? '<p class="m-preview">Preview mode: nothing is sent — any password works.</p>' : ""}`
+  : `${topBar()}${ctxLine}
+    <h2 class="m-title">Create your free account</h2>${tabs}
+    <form id="siForm" class="m-form" novalidate>
+      ${field("siName", "Name", I.user, "text", 'placeholder="What should we call you?" autocomplete="given-name" maxlength="40"')}
+      ${field("siEmail", "Email", I.mail, "email", `placeholder="alex@example.com" autocomplete="email" required value="${esc(email)}"`)}
+      ${field("siPass", "Password", I.lock, "password", `autocomplete="new-password" required minlength="${MIN_PASSWORD}"`)}
+      <div class="m-meter" id="siMeter"><i></i><span>At least ${MIN_PASSWORD} characters</span></div>
+      <button class="btn btn--accent m-btn" type="submit" id="siGo">Create account ${I.arrow}</button>
+    </form>
+    <p class="m-note">We’ll email you a link to confirm your address. Saorsa stays free to read — an account is for saving and syncing.</p>`;
   modalOpen() ? swapModal(html) : openModal(html);
+  const m = modalEl(); wireEyes(m);
+  m.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => openSignIn({ ...opts, mode: b.dataset.mode, email: $("siEmail").value.trim() })));
+  const go = $("siGo"), goLabel = go.innerHTML;
+  if (mode === "create") {
+    $("siPass").addEventListener("input", () => {
+      const v = $("siPass").value, n = v.length, kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^\w]/].filter((r) => r.test(v)).length;
+      const lvl = n === 0 ? 0 : n < MIN_PASSWORD ? 1 : n >= 14 || kinds >= 3 ? 3 : 2;
+      $("siMeter").dataset.lvl = lvl;
+      $("siMeter").querySelector("span").textContent = ["At least " + MIN_PASSWORD + " characters", `${MIN_PASSWORD - n} more character${MIN_PASSWORD - n === 1 ? "" : "s"}`, "Good", "Strong"][lvl];
+    });
+  } else {
+    $("siForgot").addEventListener("click", () => forgotStep({ ...opts, email: $("siEmail").value.trim() }));
+    $("siCode").addEventListener("click", async () => {
+      const em = $("siEmail").value.trim();
+      if (!em || !$("siEmail").checkValidity()) { $("siEmail").focus(); return ctx.toast("Enter your email first."); }
+      $("siCode").disabled = true;
+      try { const req = await requestCode(em); codeStep(req, opts); }
+      catch (err) { console.error(err); ctx.toast("Couldn’t send a code just now. Please try again."); $("siCode").disabled = false; }
+    });
+  }
   $("siForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const email = $("siEmail").value.trim();
-    if (!$("siEmail").checkValidity()) return ctx.toast("Check the email address.");
-    $("siSend").disabled = true;
-    try { const req = await requestCode(email); codeStep(req, opts); }
-    catch (err) { console.error(err); ctx.toast("Couldn’t send a code just now. Please try again."); $("siSend").disabled = false; }
+    const em = $("siEmail").value.trim(), pw = $("siPass").value;
+    if (!em || !$("siEmail").checkValidity()) { $("siEmail").focus(); return ctx.toast("Check the email address."); }
+    if (!pw) { $("siPass").focus(); return ctx.toast("Enter your password."); }
+    if (mode === "create" && pw.length < MIN_PASSWORD) { $("siPass").focus(); return ctx.toast(`Use at least ${MIN_PASSWORD} characters.`); }
+    busyBtn(go, true, mode === "create" ? "Creating account…" : "Signing in…");
+    try {
+      const s = mode === "create" ? await createAccount({ name: $("siName").value.trim(), email: em, password: pw }) : await signInWithPassword(em, pw);
+      welcomeStep(s, opts);
+    } catch (err) {
+      busyBtn(go, false, goLabel);
+      if (mode === "create") return ctx.toast(err.exists || err.message?.startsWith("Use") ? err.message : "Couldn’t create the account just now. Please try again.");
+      if (err.status === 400) { $("siPass").select(); return ctx.toast("That email and password don’t match. Try again, or use Forgot password."); }
+      if (err.status === 429) return ctx.toast("Too many tries — wait a minute and try again.");
+      ctx.toast("Couldn’t sign in just now. Please try again.");
+    }
   });
-  $("siGoogle").addEventListener("click", () => ctx.toast("Google sign-in arrives with the Saorsa server — use your email for now."));
+  setTimeout(() => (email && mode === "signin" ? $("siPass") : mode === "create" ? $("siName") : $("siEmail"))?.focus(), 30);
+}
+
+/* forgot password → email a link */
+function forgotStep(opts) {
+  swapModal(`${topBar(true)}
+    <h2 class="m-title">Reset your password</h2>
+    <p class="m-sub">Enter your email and we’ll send you a link to set a new password. It works for accounts made with a sign-in code too.</p>
+    <form id="fpForm" class="m-form" novalidate>
+      ${field("fpEmail", "Email", I.mail, "email", `placeholder="alex@example.com" autocomplete="email" required value="${esc(opts.email || "")}"`)}
+      <button class="btn btn--accent m-btn" type="submit" id="fpGo">Send reset link ${I.arrow}</button>
+    </form>`);
+  modalEl().querySelector("[data-mback]").addEventListener("click", () => openSignIn(opts));
+  $("fpForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const em = $("fpEmail").value.trim();
+    if (!em || !$("fpEmail").checkValidity()) { $("fpEmail").focus(); return ctx.toast("Check the email address."); }
+    busyBtn($("fpGo"), true, "Sending…");
+    try { await requestPasswordReset(em); }
+    catch (err) { busyBtn($("fpGo"), false, `Send reset link ${I.arrow}`); return ctx.toast(err.status === 429 ? "Too many tries — wait a minute and try again." : "Couldn’t send that just now. Please try again."); }
+    swapModal(`${topBar()}<div class="m-welcome"><span class="m-avatar">${I.mail}</span>
+      <h2 class="m-title">Check your email</h2>
+      <p class="m-sub">If there’s an account for <b>${esc(em)}</b>, a link to set a new password is on its way. It works for 30 minutes.</p></div>
+      <button class="btn btn--accent m-btn" data-mclose>Done</button>
+      <button class="m-textlink m-center" id="fpBack">Back to sign in</button>`);
+    $("fpBack").addEventListener("click", () => openSignIn({ ...opts, email: em }));
+  });
+  setTimeout(() => $("fpEmail")?.focus(), 30);
+}
+
+/** Opened from the emailed link: saorsa.space/#/reset/TOKEN */
+export function openResetPassword(token) {
+  const html = `${topBar()}
+    <h2 class="m-title">Set a new password</h2>
+    <p class="m-sub">Choose a password with at least ${MIN_PASSWORD} characters.</p>
+    <form id="rsForm" class="m-form" novalidate>
+      ${field("rsPass", "New password", I.lock, "password", `autocomplete="new-password" required minlength="${MIN_PASSWORD}"`)}
+      ${field("rsPass2", "Type it again", I.lock, "password", 'autocomplete="new-password" required')}
+      <button class="btn btn--accent m-btn" type="submit" id="rsGo">Save password ${I.arrow}</button>
+    </form>`;
+  modalOpen() ? swapModal(html) : openModal(html);
+  wireEyes(modalEl());
+  $("rsForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const a = $("rsPass").value, b = $("rsPass2").value;
+    if (a.length < MIN_PASSWORD) { $("rsPass").focus(); return ctx.toast(`Use at least ${MIN_PASSWORD} characters.`); }
+    if (a !== b) { $("rsPass2").select(); return ctx.toast("The two passwords don’t match."); }
+    busyBtn($("rsGo"), true, "Saving…");
+    try { await confirmPasswordReset(token, a); }
+    catch (err) {
+      busyBtn($("rsGo"), false, `Save password ${I.arrow}`);
+      return ctx.toast(err.status === 400 ? "That link has expired or was already used. Ask for a new one." : "Couldn’t save that just now. Please try again.");
+    }
+    signOut(); // the server signs out every device when a password changes
+    openSignIn({ mode: "signin" });
+    ctx.toast("Password saved — sign in with your new password.");
+  });
+}
+
+/** Opened from the emailed link: saorsa.space/#/verify/TOKEN */
+export async function handleVerifyLink(token) {
+  try { await confirmVerification(token); ctx.toast("Email confirmed — thanks!"); }
+  catch { ctx.toast("That confirmation link has expired or was already used."); }
+}
+
+/** Settings → Change password: emails a set-password link to the signed-in reader. */
+export async function sendPasswordLink() {
+  const s = getSession(); if (!s) return;
+  try { await requestPasswordReset(s.email); ctx.toast(`We’ve emailed ${s.email} a link to set a new password.`); }
+  catch { ctx.toast("Couldn’t send that just now. Please try again."); }
 }
 
 function codeStep(req, opts) {
-  swapModal(`${stepTag(2, true)}
+  swapModal(`${topBar(true)}
     <h2 class="m-title">Check your email</h2>
     <p class="m-sub">Enter the 6-digit code we sent to <b>${esc(req.email)}</b></p>
     ${PREVIEW ? '<p class="m-preview">Preview mode: no email is sent — any 6 digits will work.</p>' : ""}
@@ -150,12 +272,13 @@ function welcomeStep(s, opts) {
   if (opts.site && canSave()) { ctx.saveSite(opts.site, { quiet: true }); line = `${esc(opts.site.domain)} is saved. Your ${savedIds().length} saved source${savedIds().length === 1 ? " is" : "s are"} on this device${PREVIEW ? "" : " and synced"}.`; }
   else if (opts.site) line = "You’re signed in. Saving favourites comes with Supporter or Founder.";
   else line = canSave() ? `Your ${savedIds().length} saved source${savedIds().length === 1 ? " is" : "s are"} ready.` : "You’re signed in. Saorsa stays free to read, always.";
-  swapModal(`${stepTag(3)}
+  swapModal(`${topBar()}
     <div class="m-welcome">
       <span class="m-avatar">${initial(s)}</span>
       <h2 class="m-title">${s.isNew ? "Welcome to Saorsa" : "Welcome back"}, ${esc(s.name)}</h2>
       ${founderBadge(s)}
       <p class="m-sub">${line}</p>
+      ${s.isNew && !s.verified && !PREVIEW ? `<p class="m-note">We’ve sent a link to <b>${esc(s.email)}</b> to confirm your email.</p>` : ""}
     </div>
     <button class="btn btn--accent m-btn" data-mclose>${opts.site && !canSave() ? "See options" : "Continue reading"}</button>
     <button class="m-textlink m-center" id="siAccount">View account</button>`);
