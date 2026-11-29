@@ -801,3 +801,15 @@ body.is-account .toast { left: 50%; }
 .sv-star:hover { color: var(--text-3); }
 .sv-new { align-self: flex-start; }
 @media (max-width: 760px) { .sv-move { width: 110px; } .sv-acts { gap: 10px; } }
+/* "Page not showing?" — shown when we couldn't confirm a site displays inside Saorsa */
+.nl-pill { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 16px; border-radius: 999px; background: rgba(36,36,38,.96); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 10px 30px rgba(0,0,0,.4); font-size: 13px; color: var(--text-2); white-space: nowrap; animation: fadeIn .3s; }
+.nl-pill.is-hidden { display: none; }
+.nl-pill span { margin-right: 6px; }
+.nl-pill a, .nl-pill button { height: 30px; padding: 0 12px; border: 0; border-radius: 999px; display: inline-flex; align-items: center; font: 600 13px var(--font-ui); text-decoration: none; cursor: pointer; }
+.nl-pill a { background: var(--accent); color: #0d2a33; }
+.nl-pill #nlReport { background: transparent; color: var(--text); }
+.nl-pill #nlReport:hover { background: var(--surface-hover); }
+.nl-pill .nl-x { width: 30px; padding: 0; justify-content: center; background: transparent; color: var(--text-3); }
+.nl-pill .nl-x:hover { color: var(--text); }
+.nl-pill .nl-x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
+@media (max-width: 760px) { .nl-pill { bottom: calc(92px + env(safe-area-inset-bottom)); font-size: 12px; } .nl-pill span { display: none; } }

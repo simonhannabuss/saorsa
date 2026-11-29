@@ -176,6 +176,12 @@
           <a class="btn btn--ghost" id="openBtn" target="_blank" rel="noopener noreferrer">Open original
             <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg></a>
         </div>
+        <div class="nl-pill is-hidden" id="nlPill" role="status">
+          <span>Page not showing?</span>
+          <a id="nlOpen" target="_blank" rel="noopener">Open in new tab</a>
+          <button type="button" id="nlReport">Report it</button>
+          <button type="button" class="nl-x" id="nlClose" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
         <div class="swipe-hint is-hidden" id="swipeHint">Swipe ← → on the header for next / previous</div>
         <div class="frame-wrap">
           <iframe id="frame" title="Source" referrerpolicy="no-referrer"

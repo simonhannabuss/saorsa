@@ -201,6 +201,7 @@ function openSource(s, { push = true } = {}) {
   $("saveBtn").classList.toggle("is-on", state.saved.includes(s.id));
 
   const frame = $("frame");
+  hideNotLoading();
   if (s.embeddable === false) {
     frame.src = "about:blank";
     showFallback(s, "blocked");
@@ -353,6 +354,7 @@ const alwaysTab = () => store.get("alwaysTab", []);
 function goHome({ push = true } = {}) {
   state.current = null;
   closeArea();
+  hideNotLoading();
   document.body.classList.remove("is-reading");
   $("reader").classList.add("is-hidden");
   $("home").classList.remove("is-hidden");
@@ -667,9 +669,25 @@ $("frame").addEventListener("load", () => {
   if (!site || $("frame").getAttribute("src") === "about:blank") return;
   // wait (briefly) for the framing check, so a refused page never flashes up
   Promise.race([loading.check, new Promise((r) => setTimeout(() => r(null), 2500))]).then((ok) => {
-    if (ok !== false && loading.site === site) finishLoading();
+    if (ok !== false && loading.site === site) {
+      finishLoading();
+      // we couldn't confirm the site shows inside Saorsa (it blocked the check, or may be down):
+      // offer a way out for a few seconds
+      if (ok !== true) showNotLoading(site);
+    }
   });
 });
+var nlTimer;
+function showNotLoading(s) {
+  clearTimeout(nlTimer);
+  $("nlOpen").href = s.url;
+  $("nlPill").classList.remove("is-hidden");
+  nlTimer = setTimeout(hideNotLoading, 12000);
+}
+function hideNotLoading() { clearTimeout(nlTimer); $("nlPill").classList.add("is-hidden"); }
+$("nlClose").addEventListener("click", hideNotLoading);
+$("nlOpen").addEventListener("click", hideNotLoading);
+$("nlReport").addEventListener("click", () => { const s = state.current; hideNotLoading(); if (s) openReport(s, "broken"); });
 $("ldWait").addEventListener("click", keepWaiting);
 $("ldReport").addEventListener("click", () => reportBroken(loading.site || state.current));
 $("fbReport").addEventListener("click", () => reportBroken());
