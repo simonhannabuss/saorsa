@@ -827,3 +827,5 @@ body.is-account .toast { left: 50%; }
 }
 /* sign-in problems shown inside the box */
 .m-error { margin: -2px 0 0; padding: 9px 12px; border-radius: 9px; background: rgba(239,111,108,.12); border: 1px solid rgba(239,111,108,.35); color: #ffb4b0; font-size: 12.5px; line-height: 1.45; }
+.pw-dot { color: var(--text-3); margin: 0 2px; }
+.pw-foot .m-textlink { font-size: 12.5px; }

@@ -308,27 +308,32 @@ export function openPaywall({ site = null } = {}) {
   const benefit = (t) => `<li>${I.check}<span>${t}</span></li>`;
   openModal(`<button class="icon-btn m-x" data-mclose aria-label="Close">${I.x}</button>
     <span class="pw-icon">${I.star}</span>
-    <h2 class="pw-title">Saving favourites is a Founder feature</h2>
-    <p class="pw-sub">Saorsa stays free to read, always. Founders pay for the servers and new sources, and get a few extras in return.</p>
+    <h2 class="pw-title">${site ? `Save ${esc(site.domain)} as a member` : "Saving favourites comes with membership"}</h2>
+    <p class="pw-sub">Saorsa stays free to read, always. Supporters and Founders pay for the servers and new sources — and keep their favourite sites, synced across devices.</p>
     <div class="plans">
-      <div class="plan"><h3>Free</h3><p class="plan__price">£0</p><ul>${benefit("Every source & category")}${benefit("Search & Shuffle")}${benefit("Recent history on this device")}</ul>
-        <button class="btn btn--ghost plan__btn" disabled>${p === "free" || p === "anon" ? "Current plan" : "Included"}</button></div>
-      <div class="plan"><h3>Supporter</h3><p class="plan__price">£3 <small>/ month</small></p><ul>${benefit("Everything in Free")}${benefit("Saved favourites, synced across devices")}${benefit("Supporter badge")}</ul>
-        <button class="btn plan__btn plan__btn--grey" data-link="monthly" ${p === "supporter" ? "disabled" : ""}>${p === "supporter" ? "Current plan" : "Support monthly"}</button></div>
-      <div class="plan plan--gold"><h3>Founder <em>BEST VALUE</em></h3><p class="plan__price">£29 <small>one-off</small></p><ul>${benefit("Everything, for life")}${benefit("Saved favourites + your own lists")}${benefit("Founder badge & name on the About page")}</ul>
-        <button class="btn plan__btn plan__btn--gold" data-link="founder" ${p === "founder" ? "disabled" : ""}>${p === "founder" ? "You’re a Founder" : "Become a Founder"}</button>
+      <div class="plan ${p === "free" || p === "anon" ? "is-mine" : ""}"><h3>Free</h3><p class="plan__price">£0</p><ul>${benefit("Every source & category")}${benefit("Search & Shuffle")}${benefit("Recent history on this device")}</ul>
+        <button class="btn plan__btn plan__btn--grey" disabled>${p === "free" || p === "anon" ? "Current plan" : "Included"}</button>
+        ${p === "anon" ? '<small class="plan__note">No account needed</small>' : ""}</div>
+      <div class="plan ${p === "founder" ? "" : "plan--hi"} ${p === "supporter" ? "is-mine" : ""}"><h3>Supporter</h3><p class="plan__price">£3 <small>/ month</small></p><ul>${benefit("Everything in Free")}${benefit("Saved favourites, synced across devices")}${benefit("Supporter badge")}</ul>
+        ${p === "supporter" ? '<button class="btn plan__btn plan__btn--grey" disabled>✓ Your plan</button>' : p === "founder" ? '<button class="btn plan__btn plan__btn--grey" disabled>Included in Founder</button>' : '<button class="btn plan__btn plan__btn--white" data-link="monthly">Support monthly · £3</button>'}
+        <small class="plan__note">Cancel anytime</small></div>
+      <div class="plan plan--gold ${p === "founder" ? "is-mine" : ""}"><h3>Founder <em>BEST VALUE</em></h3><p class="plan__price">£29 <small>one-off</small></p><ul>${benefit("Everything, for life")}${benefit("Saved favourites + your own lists")}${benefit("Founder badge & name on the About page")}</ul>
+        <button class="btn plan__btn plan__btn--gold" data-link="founder" ${p === "founder" ? "disabled" : ""}>${p === "founder" ? "✓ Your plan" : "Become a Founder"}</button>
         <small class="plan__note">Limited to the first 1,000 Founders</small></div>
     </div>
     <div class="pw-pay">${I.shield}<span>Secure checkout ·</span><b>Card</b><b>Apple Pay</b><b>Google Pay</b><b>PayPal</b></div>
-    <div class="pw-foot">${p === "anon" ? '<span>Already a Founder?</span><button class="m-textlink" id="pwSignIn">Sign in with email</button>' : ""}<span class="grow"></span><button class="m-textlink m-textlink--grey" data-mclose>Maybe later</button></div>`, { wide: true });
+    <div class="pw-foot">${p === "anon" ? '<span>Already a member?</span><button class="m-textlink" id="pwSignIn">Sign in</button><span class="pw-dot">·</span>' : ""}<button class="m-textlink" id="pwAll">All plans & ways to give →</button><span class="grow"></span><button class="m-textlink m-textlink--grey" data-mclose>Maybe later</button></div>`, { wide: true });
   const m = $("modalRoot").querySelector(".modal");
   m.addEventListener("click", (e) => {
     const b = e.target.closest("[data-link]"); if (!b) return;
+    // paying needs an account, so the plan can be added to it
+    if (!getSession()) return openSignIn({ site, mode: "create" });
     const url = SUPPORT_LINKS[b.dataset.link];
     if (!url) return ctx.toast("Payments aren’t set up yet — coming soon.");
     window.open(url, "_blank", "noopener");
   });
-  $("pwSignIn")?.addEventListener("click", () => { closeModal(); setTimeout(() => openSignIn({ site }), 180); });
+  $("pwSignIn")?.addEventListener("click", () => openSignIn({ site }));
+  $("pwAll").addEventListener("click", () => { closeModal(); setTimeout(() => ctx.openArea("membership"), 180); });
 }
 
 /* ================= saved lists (NOW · 08) ================= */
