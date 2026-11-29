@@ -1,11 +1,12 @@
 // Saorsa front end: left column, reader, report / suggest panels.
-import { CATEGORIES, SUB_FILTERS, SUPPORT_LINKS, POCKETBASE_URL } from "./config.js";
+import { CATEGORIES, SUB_FILTERS, POCKETBASE_URL } from "./config.js";
+import { initPay, pay, afterCheckout } from "./pay.js";
 import { loadSources, sendReport, sendSuggestion, sendContact } from "./data.js";
 import { loadSettings, initBackground, initTweakPanel } from "./background.js";
 import { getSession, plan, canSave, previewPlan, setPreviewPlan, PREVIEW, refreshSession } from "./auth.js";
 import { initArea, openArea, closeArea, refreshArea, isOpen as areaOpen } from "./area.js";
 import { initSync, pullLists, forgetSync } from "./sync.js";
-import { initAccount, openSignIn, openPaywall, openAccount, closeAccount, closeModal, openResetPassword, handleVerifyLink, sendPasswordLink, lists, savedIds, toggleSaved, afterSaveToast, savedListHTML, handleSavedClick, modalOpen } from "./account.js";
+import { initAccount, openSignIn, openPaywall, openAccount, closeAccount, closeModal, openThanks, openResetPassword, handleVerifyLink, sendPasswordLink, lists, savedIds, toggleSaved, afterSaveToast, savedListHTML, handleSavedClick, modalOpen } from "./account.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -574,10 +575,7 @@ function wireSupportCard(root) {
       return;
     }
     const b = e.target.closest("[data-link]"); if (!b) return;
-    let url = SUPPORT_LINKS[b.dataset.link];
-    if (!url) return toast("That option isn’t set up yet — coming soon.");
-    if (b.dataset.link === "donate" && amount !== "other") url += (url.includes("?") ? "&" : "?") + `amount=${amount}`;
-    window.open(url, "_blank", "noopener");
+    pay(b.dataset.link, { amount, btn: b });
   });
 }
 
@@ -776,6 +774,17 @@ document.addEventListener("keydown", (e) => {
 
 function routeFromHash(push) {
   // links from emails: #/reset/TOKEN (new password) and #/verify/TOKEN (confirm email)
+  const th = location.hash.match(/^#\/thanks\/(supporter|founder|donation)/);
+  if (th) {
+    history.replaceState(null, "", location.pathname + location.search);
+    afterCheckout(th[1], openThanks);
+    return;
+  }
+  if (location.hash === "#/membership") {
+    history.replaceState(null, "", location.pathname + location.search);
+    openArea("membership");
+    return;
+  }
   const em = location.hash.match(/^#\/(reset|verify)\/([\w.-]+)$/);
   if (em) {
     history.replaceState(null, "", location.pathname + location.search);
@@ -992,6 +1001,7 @@ initAccount({
   refresh: () => { renderTabs(); renderList(); renderRail(); if (state.current) $("saveBtn").classList.toggle("is-on", state.saved.includes(state.current.id)); },
   saveSite, showAccount, hideAccount, showSavedTab, openMenu, openContact, openSuggest, openArea, closeArea,
 });
+initPay({ toast, openSignIn });
 initArea({
   store, toast, prefs, savePrefs, setRolled, showSavedTab, openSignIn, openHowWeRate: () => openHowWeRate(null),
   findById: (id) => findById(id), allSources: () => state.sources, current: () => state.current,

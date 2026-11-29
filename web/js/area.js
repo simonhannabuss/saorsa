@@ -6,7 +6,8 @@
 //                                | suggest | contact | report
 //   closeArea()
 // app.js passes in what it owns through initArea(ctx).
-import { CATEGORIES, SUB_FILTERS, SUPPORT_LINKS } from "./config.js";
+import { CATEGORIES, SUB_FILTERS } from "./config.js";
+import { pay, manageBilling } from "./pay.js";
 import { getSession, plan, canSave, canMakeLists, signOut, deleteAccount, PREVIEW } from "./auth.js";
 import { sendSuggestion, sendContact, sendReport } from "./data.js";
 import { toggleSaved, moveToList, newList, renameList, deleteList } from "./account.js";
@@ -241,7 +242,7 @@ PAGES.membership = {
           `<button class="btn plan__btn plan__btn--grey" disabled>${p === "free" || p === "anon" ? "Current plan" : "Included"}</button>`, false, "", p === "anon" ? "No account needed" : "", p === "free" || p === "anon")}
         ${planCard("Supporter", "£3", "/ month", ["Everything in Free", "Saved favourites, synced across devices", "Supporter badge"],
           p === "supporter" ? '<button class="btn plan__btn plan__btn--grey" disabled>✓ Your plan</button>' : p === "founder" ? '<button class="btn plan__btn plan__btn--grey" disabled>Included in Founder</button>' : '<button class="btn plan__btn plan__btn--white" data-link="monthly">Support monthly · £3</button>',
-          false, "", "Cancel anytime", p === "supporter", p !== "founder")}
+          false, "", p === "supporter" ? '<button class="m-textlink" data-billing>Manage or cancel</button>' : "Cancel anytime", p === "supporter", p !== "founder")}
         ${planCard("Founder", "£29", "one-off", ["Everything, for life", "Saved favourites + your own lists", "Founder badge & name on the About page"],
           p === "founder" ? `<button class="btn plan__btn plan__btn--gold" disabled>✓ Your plan${s?.founderNo ? ` · Founder #${String(s.founderNo).padStart(4, "0")}` : ""}</button>` : '<button class="btn plan__btn plan__btn--gold" data-link="founder">Become a Founder</button>',
           true, "BEST VALUE", p === "founder" ? `Since ${fmt(s?.joined)}` : "Limited to the first 1,000 Founders", p === "founder")}
@@ -270,12 +271,9 @@ PAGES.membership = {
         main.querySelector("[data-donate]").textContent = amount === "other" ? "Donate" : `Donate £${amount}`;
         return;
       }
+      const m = e.target.closest("[data-billing]"); if (m) return manageBilling(m);
       const b = e.target.closest("[data-link]"); if (!b) return;
-      if ((b.dataset.link === "founder" || b.dataset.link === "monthly") && !getSession()) return ctx.openSignIn();
-      let url = SUPPORT_LINKS[b.dataset.link];
-      if (!url) return ctx.toast("Payments aren’t set up yet — coming soon.");
-      if (b.dataset.link === "donate" && amount !== "other") url += (url.includes("?") ? "&" : "?") + `amount=${amount}`;
-      window.open(url, "_blank", "noopener");
+      pay(b.dataset.link, { amount, btn: b.matches(".btn") ? b : null });
     });
   },
 };
@@ -302,6 +300,7 @@ PAGES.settings = {
       </div><div class="area-col-side">
         ${s ? sideCard("Account", `<div class="acc-row"><div class="grow"><b>${esc(s.email)}</b><small>Email</small></div></div>
             <div class="acc-row"><div class="grow"><b>Password</b><small>Or a sign-in code by email</small></div><button class="m-textlink" data-act="password">Change</button></div>
+            ${s.plan === "supporter" ? '<button class="m-textlink" data-act="billing">Manage your subscription</button>' : ""}
             <button class="m-textlink" data-act="download">Download a copy of your data</button>
             <button class="m-textlink danger" data-act="delete">Delete account</button>`)
           : sideCard("Keep settings everywhere", '<p class="acc-muted">Sign in and your settings, saved sites and history follow you to every device.</p>', '<button class="btn btn--accent" data-go="signin">Sign in</button>')}
@@ -321,6 +320,7 @@ PAGES.settings = {
       const act = e.target.closest("[data-act]")?.dataset.act;
       if (act === "download") downloadData();
       if (act === "password") ctx.sendPasswordLink();
+      if (act === "billing") manageBilling(e.target.closest("[data-act]"));
       if (act === "delete" && confirm("Delete your account? Your account, saved lists and settings will be removed. This can’t be undone.")) {
         deleteAccount().catch(() => ctx.toast("Couldn’t reach the server — please try again, or contact us."));
         ["lists", "lastList", "saved", "suggestions", "reports", "contact_messages"].forEach((k) => localStorage.removeItem("saorsa." + k));

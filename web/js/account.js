@@ -1,6 +1,6 @@
 // Sign-in (P7-L1–L3), Founder paywall (NOW · 07), account area (P7-05)
 // and saved lists (NOW · 08). app.js passes in the helpers it owns (ctx).
-import { SUPPORT_LINKS } from "./config.js";
+import { pay } from "./pay.js";
 import { pushLists } from "./sync.js";
 import { PREVIEW, MIN_PASSWORD, getSession, plan, canSave, canMakeLists, requestCode, verifyCode, signInWithPassword, createAccount, requestPasswordReset, confirmPasswordReset, confirmVerification, signOut, deleteAccount } from "./auth.js";
 
@@ -328,12 +328,28 @@ export function openPaywall({ site = null } = {}) {
     const b = e.target.closest("[data-link]"); if (!b) return;
     // paying needs an account, so the plan can be added to it
     if (!getSession()) return openSignIn({ site, mode: "create" });
-    const url = SUPPORT_LINKS[b.dataset.link];
-    if (!url) return ctx.toast("Payments aren’t set up yet — coming soon.");
-    window.open(url, "_blank", "noopener");
+    pay(b.dataset.link, { btn: b });
   });
   $("pwSignIn")?.addEventListener("click", () => openSignIn({ site }));
   $("pwAll").addEventListener("click", () => { closeModal(); setTimeout(() => ctx.openArea("membership"), 180); });
+}
+
+/** Back from Stripe. ok = the plan is already on the account. */
+export function openThanks(kind, ok = true) {
+  const s = getSession();
+  const title = kind === "founder" ? "Welcome, Founder" : kind === "supporter" ? "Thank you for supporting Saorsa" : "Thank you for your donation";
+  const line = kind === "donation" ? "Every gift keeps Saorsa free to read, for everyone. A receipt is on its way to your email."
+    : ok ? (kind === "founder" ? "Your Founder plan is on your account, for life. Save favourites, make your own lists, and look out for your name on the About page."
+      : "Your Supporter plan is on your account. Tap ☆ on any site to save it — your favourites follow you to every device.")
+    : "Your payment went through. Your plan can take a minute to appear — refresh the page shortly. A receipt is on its way to your email.";
+  openModal(`<button class="icon-btn m-x" data-mclose aria-label="Close">${I.x}</button>
+    <div class="m-welcome">
+      <span class="pw-icon">${kind === "founder" ? I.star : "♥"}</span>
+      <h2 class="m-title">${title}${s?.name && kind !== "donation" ? `, ${esc(s.name)}` : ""}</h2>
+      ${kind !== "donation" && ok ? founderBadge(s) : ""}
+      <p class="m-sub">${line}</p>
+    </div>
+    <button class="btn btn--accent m-btn" data-mclose>Continue reading</button>`);
 }
 
 /* ================= saved lists (NOW · 08) ================= */
