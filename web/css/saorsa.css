@@ -345,7 +345,7 @@ textarea, .text-input { width: 100%; border: 1px solid var(--border-control); ba
 .btn--ghost { border-color: var(--border-control); }
 .btn--ghost:hover { background: var(--surface-hover); }
 .btn--accent { background: var(--accent); color: #0d2a33; }
-.link-danger { background: none; border: 0; color: var(--danger); text-decoration: underline; font-weight: 600; margin-top: 10px; }
+.link-danger { background: none; border: 0; color: var(--danger); text-decoration: none; font-weight: 600; margin-top: 10px; }
 .frame-wrap { position: relative; flex: 1; background: #fff; }
 .frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
 
@@ -813,3 +813,4 @@ body.is-account .toast { left: 50%; }
 .nl-pill .nl-x:hover { color: var(--text); }
 .nl-pill .nl-x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
 @media (max-width: 760px) { .nl-pill { bottom: calc(92px + env(safe-area-inset-bottom)); font-size: 12px; } .nl-pill span { display: none; } }
+.link-danger:hover { text-decoration: underline; }

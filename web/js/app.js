@@ -346,7 +346,7 @@ function showFallback(s, kind) {
   $("fbRetry").classList.toggle("is-hidden", blocked);
   // blocked sites can still break: offer the full report page; "didn't load" keeps the one-tap report
   $("fbReport").classList.remove("is-hidden");
-  $("fbReport").textContent = blocked ? "Not working in a new tab either? Report it" : "⚑ Report as broken";
+  $("fbReport").textContent = "⚑ Report as broken";
   $("fbReport").dataset.mode = blocked ? "page" : "quick";
   $("fbAlwaysRow").classList.toggle("is-hidden", !blocked);
   $("fbAlways").checked = alwaysTab().includes(s.id);
