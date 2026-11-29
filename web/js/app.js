@@ -920,7 +920,7 @@ initAccount({
 initArea({
   store, toast, prefs, savePrefs, setRolled, showSavedTab, openSignIn, openHowWeRate: () => openHowWeRate(null),
   findById: (id) => findById(id), allSources: () => state.sources, current: () => state.current,
-  recent: () => state.recent.map(findById).filter(Boolean), lists, savedIds, sendPasswordLink,
+  recent: () => state.recent.map(findById).filter(Boolean), lists, savedIds, sendPasswordLink, openSite: (src) => pickSource(src),
   beforeOpen: () => { closePanel(); if (modalOpen()) closeModal(); hideRating?.(); },
 });
 const bgApi = initBackground(settings);

@@ -9,6 +9,7 @@
 import { CATEGORIES, SUB_FILTERS, SUPPORT_LINKS } from "./config.js";
 import { getSession, plan, canSave, canMakeLists, signOut, deleteAccount, PREVIEW } from "./auth.js";
 import { sendSuggestion, sendContact, sendReport } from "./data.js";
+import { toggleSaved, moveToList, newList, renameList, deleteList } from "./account.js";
 
 let ctx;
 const $ = (id) => document.getElementById(id);
@@ -45,7 +46,7 @@ let current = { page: "overview", opts: {} };
 /* ---------------- open / close ---------------- */
 export function openArea(page = "overview", opts = {}) {
   if (page === "overview" && !getSession()) page = "membership";
-  if (page === "suggestions" && !getSession()) page = "suggest";
+  if ((page === "suggestions" || page === "saved") && !getSession()) page = page === "saved" ? "membership" : "suggest";
   current = { page, opts };
   const el = $("account");
   const wasOpen = isOpen();
@@ -76,7 +77,7 @@ function navHTML() {
     <button class="area-back" data-close>${I.back}<span>Back to Saorsa</span></button>
     ${s ? `<span class="m-label">Account</span>
       ${item("overview", "Overview", I.home)}
-      ${item("saved", "Saved", I.star)}
+      ${item("saved", "Saved", I.star, canSave() ? ctx.savedIds().length || "" : "")}
       ${item("suggestions", "Your suggestions", I.plus, sugg || "")}
       ${item("membership", "Membership", I.card)}
       ${item("settings", "Settings", I.sliders)}
@@ -112,7 +113,7 @@ function onClick(e) {
   if (e.target.closest("[data-close]")) return closeArea();
   const go = e.target.closest("[data-go]")?.dataset.go; if (!go) return;
   if (go === "signin") return ctx.openSignIn();
-  if (go === "saved") { closeArea(); return ctx.showSavedTab(); }
+  if (go === "sidebar") { closeArea(); return ctx.showSavedTab(); }
   if (go === "signout") { signOut(); ctx.toast("Signed out."); return openArea("membership"); }
   openArea(go);
 }
@@ -162,6 +163,56 @@ PAGES.overview = {
 const badge = (s) => s?.plan === "founder" ? `<span class="badge-founder">${I.star} FOUNDER${s.founderNo ? ` #${String(s.founderNo).padStart(4, "0")}` : ""}</span>`
   : s?.plan === "supporter" ? '<span class="badge-founder badge-founder--sup">♥ SUPPORTER</span>' : "";
 const suggRows = (list, n = 50) => list.slice().reverse().slice(0, n).map((x) => `<div class="acc-row acc-row--sugg"><div class="grow"><b>${esc(host(x.url))}</b><small>Sent ${fmt(x.created)}${plan() === "founder" ? " · reviewed first" : ""}</small></div>${statusPill("IN REVIEW", "review")}</div>`).join("");
+
+/* ---- Saved (signed in) ---- */
+PAGES.saved = {
+  html() {
+    if (!canSave()) return head("Saved", "Keep the sites you love one tap away.")
+      + `<section class="acc-card"><p class="acc-big">Saving comes with Supporter and Founder</p>
+         <p class="acc-muted">Supporters save favourites and sync them across devices. Founders can also sort them into their own lists.</p>
+         <div class="row"><button class="btn btn--accent" data-go="membership">See the plans</button></div></section>`;
+    const l = ctx.lists(), founder = canMakeLists(), def = ctx.store.get("lastList", l[0]?.id), total = ctx.savedIds().length;
+    const listCard = (x) => {
+      const rows = x.items.map((id) => ctx.findById(id)).filter(Boolean);
+      const move = founder && l.length > 1;
+      return `<section class="acc-card sv-list" data-list="${x.id}">
+        <div class="acc-card__head"><h2>${esc(x.name)}<small> · ${rows.length}</small>${founder && l.length > 1 && x.id === def ? '<span class="sv-def">New saves go here</span>' : ""}</h2>
+          ${founder ? `<span class="sv-acts"><button class="m-textlink" data-sv="rename">Rename</button>${l.length > 1 && x.id !== def ? '<button class="m-textlink" data-sv="default">Save new sites here</button>' : ""}${l.length > 1 ? '<button class="m-textlink danger" data-sv="delete">Delete</button>' : ""}</span>` : ""}</div>
+        ${rows.length ? rows.map((src) => `<div class="sv-row" data-open="${esc(src.id)}" role="button" tabindex="0">
+            <span class="ini">${esc(src.domain[0].toUpperCase())}</span>
+            <div class="grow"><b>${esc(src.domain)}</b><small><i style="--c:${catOf(src.category)?.color}"></i>${esc(catOf(src.category)?.label || "")}${src.country ? ` · ${esc(src.country)}` : ""}</small></div>
+            ${move ? `<span class="ctl ctl--select sv-move"><select data-move="${esc(src.id)}" aria-label="Move to list">${l.map((y) => `<option value="${y.id}" ${y.id === x.id ? "selected" : ""}>${esc(y.name)}</option>`).join("")}</select></span>` : ""}
+            <button class="icon-btn sv-star" data-unsave="${esc(src.id)}" aria-label="Remove from Saved" data-label="Remove">${I.star}</button>
+          </div>`).join("") : '<p class="acc-muted">Nothing here yet. Tap ☆ on any site to save it.</p>'}
+      </section>`;
+    };
+    return head("Saved", `${total} saved site${total === 1 ? "" : "s"}${founder ? ` in ${l.length} list${l.length === 1 ? "" : "s"}` : ""}`)
+      + `<div class="area-cols"><div class="area-col-main">${l.map(listCard).join("")}
+          ${founder ? '<button class="btn btn--ghost sv-new" data-sv="new">+ New list</button>' : ""}</div>
+        <div class="area-col-side">
+          ${sideCard("Also in the left column", '<p class="acc-muted">Your saved sites are in the Saved tab too, so you can flick through them while you read.</p>', '<button class="btn btn--ghost" data-go="sidebar">Show in the left column</button>')}
+          ${!founder ? sideCard("Your own lists", '<p class="acc-muted">Founders can sort saved sites into lists like “Morning read”.</p>', '<button class="m-textlink" data-go="membership">About Founder →</button>') : ""}
+        </div></div>`;
+  },
+  wire(main) {
+    const again = () => openArea("saved");
+    main.addEventListener("change", (e) => { const sel = e.target.closest("[data-move]"); if (!sel) return; moveToList(sel.dataset.move, sel.value); ctx.toast(`Moved to ${ctx.lists().find((y) => y.id === sel.value)?.name}.`); again(); });
+    main.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-open]")) { e.preventDefault(); e.target.click(); } });
+    main.addEventListener("click", (e) => {
+      if (e.target.closest("select, .sv-move")) return;
+      const un = e.target.closest("[data-unsave]");
+      if (un) { const src = ctx.findById(un.dataset.unsave); toggleSaved(src); ctx.toast(`Removed ${src.domain}.`, { label: "Undo", fn: () => { toggleSaved(src); if (isOpen() && current.page === "saved") again(); } }); return again(); }
+      const op = e.target.closest("[data-open]");
+      if (op) { const src = ctx.findById(op.dataset.open); closeArea(); return ctx.openSite(src); }
+      const a = e.target.closest("[data-sv]")?.dataset.sv; if (!a) return;
+      const id = e.target.closest("[data-list]")?.dataset.list; const x = ctx.lists().find((y) => y.id === id);
+      if (a === "new") { const n = prompt("Name your new list", "Morning read"); if (n) { newList(n); again(); } }
+      if (a === "rename") { const n = prompt("Rename list", x.name); if (n) { renameList(id, n); again(); } }
+      if (a === "default") { ctx.store.set("lastList", id); ctx.toast(`New saves go to “${x.name}”.`); again(); }
+      if (a === "delete" && confirm(`Delete “${x.name}”? Its sites move to “${ctx.lists().find((y) => y.id !== id).name}”.`)) { deleteList(id); again(); }
+    });
+  },
+};
 
 /* ---- Your suggestions ---- */
 PAGES.suggestions = {

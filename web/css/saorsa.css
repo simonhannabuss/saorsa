@@ -781,3 +781,23 @@ body.is-account .toast { left: 50%; }
 .plan__btn--white { background: #fff; color: #1c1c1e; }
 .plan__btn--white:hover { background: #e9e9ec; color: #1c1c1e; }
 .platforms { grid-template-columns: 1fr; }
+/* Saved page in the account area */
+.sv-list { gap: 6px; }
+.sv-list h2 small { font-weight: 600; color: var(--text-3); }
+.sv-def { margin-left: 10px; font-size: 11px; font-weight: 700; color: var(--accent); background: rgba(80,191,227,.14); border-radius: 5px; padding: 2px 7px; vertical-align: 2px; }
+.sv-acts { display: flex; gap: 14px; }
+.sv-acts .m-textlink { font-size: 12.5px; }
+.sv-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 8px; margin: 0 -8px; border-radius: 10px; cursor: pointer; }
+.sv-row:hover, .sv-row:focus-visible { background: var(--surface-hover); outline: none; }
+.sv-row .ini { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #23434d; color: var(--accent); font-size: 13px; font-weight: 700; flex: none; }
+.sv-row .grow { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sv-row b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sv-row small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-3); }
+.sv-row small i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.sv-move { flex: none; width: 150px; }
+.sv-move select { font-size: 12.5px; }
+.sv-star { color: var(--cat-money); flex: none; }
+.sv-star svg { fill: currentColor; }
+.sv-star:hover { color: var(--text-3); }
+.sv-new { align-self: flex-start; }
+@media (max-width: 760px) { .sv-move { width: 110px; } .sv-acts { gap: 10px; } }
