@@ -2,12 +2,12 @@
 
 export const CATEGORIES = [
   { id: "geo", label: "Geo", color: "var(--cat-geo)" },
-  { id: "spiritual", label: "Spiritual", color: "var(--cat-spiritual)" },
-  { id: "health", label: "Health", color: "var(--cat-health)" },
-  { id: "exo", label: "Exo", color: "var(--cat-exo)" },
   { id: "science", label: "Science", color: "var(--cat-science)" },
   { id: "money", label: "Money", color: "var(--cat-money)" },
+  { id: "health", label: "Health", color: "var(--cat-health)" },
   { id: "history", label: "History", color: "var(--cat-history)" },
+  { id: "spiritual", label: "Spiritual", color: "var(--cat-spiritual)" },
+  { id: "exo", label: "Exo", color: "var(--cat-exo)" },
 ];
 
 // Geo uses Perspective (multi-select). The others use topics; a site can have

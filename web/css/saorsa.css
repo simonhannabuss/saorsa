@@ -162,7 +162,7 @@ body.is-collapsed .rail { opacity: 1; visibility: visible; pointer-events: auto;
 .seg__btn .badge { font-size: 10.5px; background: #444; border-radius: 4px; padding: 0 4px; margin-left: 4px; color: var(--text-2); }
 
 /* categories: two rows, ▾ for the rest */
-.cats { display: flex; flex-wrap: wrap; gap: 6px; max-height: calc(var(--ctl-h) * 2 + 6px); overflow: hidden; }
+.cats { display: flex; flex-wrap: wrap; gap: 5px; max-height: calc(var(--ctl-h) * 2 + 5px); overflow: hidden; }
 .cats.is-open { max-height: none; }
 .divider-h { border: 0; height: 1px; margin: 0; background: rgba(255,255,255,.08); }
 .chip { height: var(--ctl-h); display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 10px; border-radius: 999px; border: 1px solid var(--border-control); background: transparent; font-weight: 600; font-size: 12px; color: var(--text); }
@@ -829,3 +829,4 @@ body.is-account .toast { left: 50%; }
 .m-error { margin: -2px 0 0; padding: 9px 12px; border-radius: 9px; background: rgba(239,111,108,.12); border: 1px solid rgba(239,111,108,.35); color: #ffb4b0; font-size: 12.5px; line-height: 1.45; }
 .pw-dot { color: var(--text-3); margin: 0 2px; }
 .pw-foot .m-textlink { font-size: 12.5px; }
+.cats .chip { padding: 0 10px 0 8px; }
