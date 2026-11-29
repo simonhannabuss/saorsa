@@ -430,7 +430,8 @@ body.filters-rolled #browseControls { gap: 10px; }
 body.tab-other #browseControls > .divider-h, body.tab-other .filters, body.tab-other .crumb-row { display: none !important; }
 
 /* ---------- Saved tab (NOW · 08) ---------- */
-.list-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 4px 4px 10px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.list-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 4px 4px 10px; font-size: 14px; font-weight: 700; color: var(--text); }
+.list-head small { font-size: 14px; font-weight: 600; color: var(--text-3); }
 .list-head:first-child { padding-top: 4px; }
 .list-head .icon-btn { width: 26px; height: 26px; }
 .list__empty--sm { padding: 4px 10px 8px; font-size: 11.5px; }

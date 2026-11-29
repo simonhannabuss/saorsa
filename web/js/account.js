@@ -367,7 +367,7 @@ export function savedListHTML(rowHTML) {
   const founder = canMakeLists();
   const body = l.map((x) => {
     const rows = x.items.map(ctx.findById).filter(Boolean);
-    return `<li class="list-head" data-list="${x.id}"><span>${esc(x.name)} · ${rows.length}</span>${founder ? `<button class="icon-btn" data-listmenu="${x.id}" aria-label="List options">${I.dots}</button>` : ""}</li>`
+    return `<li class="list-head" data-list="${x.id}"><span>${esc(x.name)}<small> · ${rows.length}</small></span>${founder ? `<button class="icon-btn" data-listmenu="${x.id}" aria-label="List options">${I.dots}</button>` : ""}</li>`
       + (rows.length ? rows.map((s) => rowHTML(s, { star: true, list: x.id })).join("") : '<li class="list__empty list__empty--sm">Nothing here yet.</li>');
   }).join("");
   return body + (founder ? `<li><button class="new-list" data-newlist>${I.plus} New list</button></li>` : "")
