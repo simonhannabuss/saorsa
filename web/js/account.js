@@ -1,6 +1,7 @@
 // Sign-in (P7-L1–L3), Founder paywall (NOW · 07), account area (P7-05)
 // and saved lists (NOW · 08). app.js passes in the helpers it owns (ctx).
 import { SUPPORT_LINKS } from "./config.js";
+import { pushLists } from "./sync.js";
 import { PREVIEW, MIN_PASSWORD, getSession, plan, canSave, canMakeLists, requestCode, verifyCode, signInWithPassword, createAccount, requestPasswordReset, confirmPasswordReset, confirmVerification, signOut, deleteAccount } from "./auth.js";
 
 let ctx;
@@ -324,7 +325,7 @@ export function lists() {
   if (!Array.isArray(l) || !l.length) l = [{ id: "saved", name: "Saved", items: [] }];
   return l;
 }
-const saveLists = (l) => { ctx.store.set("lists", l); ctx.refresh(); };
+const saveLists = (l) => { ctx.store.set("lists", l); ctx.refresh(); pushLists(); };
 export const savedIds = () => [...new Set(lists().flatMap((l) => l.items))];
 function migrateSaved() {
   const old = ctx.store.get("saved", null);

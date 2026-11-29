@@ -3,7 +3,8 @@ import { CATEGORIES, SUB_FILTERS, SUPPORT_LINKS, POCKETBASE_URL } from "./config
 import { loadSources, sendReport, sendSuggestion, sendContact } from "./data.js";
 import { loadSettings, initBackground, initTweakPanel } from "./background.js";
 import { getSession, plan, canSave, previewPlan, setPreviewPlan, PREVIEW, refreshSession } from "./auth.js";
-import { initArea, openArea, closeArea, isOpen as areaOpen } from "./area.js";
+import { initArea, openArea, closeArea, refreshArea, isOpen as areaOpen } from "./area.js";
+import { initSync, pullLists, forgetSync } from "./sync.js";
 import { initAccount, openSignIn, openPaywall, openAccount, closeAccount, closeModal, openResetPassword, handleVerifyLink, sendPasswordLink, lists, savedIds, toggleSaved, afterSaveToast, savedListHTML, handleSavedClick, modalOpen } from "./account.js";
 
 const $ = (id) => document.getElementById(id);
@@ -927,7 +928,22 @@ const bgApi = initBackground(settings);
 const tweak = initTweakPanel(settings, bgApi, refreshSources);
 $("t_plan").value = previewPlan();
 if (!PREVIEW) $("t_plan").closest("label").remove(); // real accounts: plans come from the server
-refreshSession();
+// Saved lists follow Supporters & Founders to every device.
+const syncRefresh = () => { renderTabs(); renderList(); renderRail(); refreshArea(); if (state.current) $("saveBtn").classList.toggle("is-on", state.saved.includes(state.current.id)); };
+initSync(syncRefresh);
+let syncedUser = getSession()?.id || null;
+window.addEventListener("saorsa:session", () => {
+  const u = getSession()?.id || null;
+  if (u && u !== syncedUser) pullLists();
+  if (!u && syncedUser) {
+    // signed out: the lists are safe on the account, so this device lets them go
+    let wasSynced = false; try { wasSynced = JSON.parse(localStorage.getItem("saorsa.listsSynced"))?.user === syncedUser; } catch {}
+    forgetSync();
+    if (wasSynced) { store.set("lists", null); localStorage.removeItem("saorsa.lastList"); syncRefresh(); }
+  }
+  syncedUser = u;
+});
+refreshSession().then(() => pullLists());
 $("t_plan")?.addEventListener("change", (e) => { setPreviewPlan(e.target.value); toast(`Preview account: ${e.target.selectedOptions[0].textContent}${getSession() ? "" : " (sign in to use it)"}.`); });
 splash();
 if (store.get("collapsed", false)) setCollapsed(true);

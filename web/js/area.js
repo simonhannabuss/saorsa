@@ -39,6 +39,8 @@ export function initArea(c) {
   ctx = c;
   window.addEventListener("saorsa:session", () => { if (isOpen()) render(); });
 }
+/** Redraw the open page in place (e.g. after saved lists sync). */
+export function refreshArea() { if (isOpen() && current.page === "saved") render(); }
 export const isOpen = () => !$("account").classList.contains("is-hidden");
 
 let current = { page: "overview", opts: {} };
@@ -186,7 +188,7 @@ PAGES.saved = {
           </div>`).join("") : '<p class="acc-muted">Nothing here yet. Tap ☆ on any site to save it.</p>'}
       </section>`;
     };
-    return head("Saved", `${total} saved site${total === 1 ? "" : "s"}${founder ? ` in ${l.length} list${l.length === 1 ? "" : "s"}` : ""}`)
+    return head("Saved", `${total} saved site${total === 1 ? "" : "s"}${founder ? ` in ${l.length} list${l.length === 1 ? "" : "s"}` : ""} · synced across your devices`)
       + `<div class="area-cols"><div class="area-col-main">${l.map(listCard).join("")}
           ${founder ? '<button class="btn btn--ghost sv-new" data-sv="new">+ New list</button>' : ""}</div>
         <div class="area-col-side">
