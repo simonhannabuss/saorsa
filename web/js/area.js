@@ -179,7 +179,7 @@ PAGES.membership = {
   html() {
     const s = getSession(); const p = plan();
     const tick = (t) => `<li>${I.check}<span>${t}</span></li>`;
-    const planCard = (name, price, unit, ticks, btnHTML, gold, tag, note, mine) => `<div class="plan ${gold ? "plan--gold" : ""} ${mine ? "is-mine" : ""}">
+    const planCard = (name, price, unit, ticks, btnHTML, gold, tag, note, mine, hi) => `<div class="plan ${gold ? "plan--gold" : ""} ${hi ? "plan--hi" : ""} ${mine ? "is-mine" : ""}">
       <h3>${name}${tag ? `<em>${tag}</em>` : ""}</h3><p class="plan__price">${price}${unit ? ` <small>${unit}</small>` : ""}</p><ul>${ticks.map(tick).join("")}</ul>${btnHTML}${note ? `<small class="plan__note">${note}</small>` : ""}</div>`;
     return head(p === "founder" || p === "supporter" ? "Membership" : "Support Saorsa",
       p === "founder" ? "Thank you for being a Founder — here’s what your plan includes, and other ways to help." : "No ads, no tracking, no paywall on the news. Readers keep it running.")
@@ -187,8 +187,8 @@ PAGES.membership = {
         ${planCard("Free", "£0", "", ["Every source & category", "Search & Shuffle", "Recent history on this device"],
           `<button class="btn plan__btn plan__btn--grey" disabled>${p === "free" || p === "anon" ? "Current plan" : "Included"}</button>`, false, "", p === "anon" ? "No account needed" : "", p === "free" || p === "anon")}
         ${planCard("Supporter", "£3", "/ month", ["Everything in Free", "Saved favourites, synced across devices", "Supporter badge"],
-          p === "supporter" ? '<button class="btn plan__btn plan__btn--grey" disabled>✓ Your plan</button>' : p === "founder" ? '<button class="btn plan__btn plan__btn--grey" disabled>Included in Founder</button>' : '<button class="btn plan__btn plan__btn--grey" data-link="monthly">Support monthly</button>',
-          false, "", "Cancel anytime", p === "supporter")}
+          p === "supporter" ? '<button class="btn plan__btn plan__btn--grey" disabled>✓ Your plan</button>' : p === "founder" ? '<button class="btn plan__btn plan__btn--grey" disabled>Included in Founder</button>' : '<button class="btn plan__btn plan__btn--white" data-link="monthly">Support monthly · £3</button>',
+          false, "", "Cancel anytime", p === "supporter", p !== "founder")}
         ${planCard("Founder", "£29", "one-off", ["Everything, for life", "Saved favourites + your own lists", "Founder badge & name on the About page"],
           p === "founder" ? `<button class="btn plan__btn plan__btn--gold" disabled>✓ Your plan${s?.founderNo ? ` · Founder #${String(s.founderNo).padStart(4, "0")}` : ""}</button>` : '<button class="btn plan__btn plan__btn--gold" data-link="founder">Become a Founder</button>',
           true, "BEST VALUE", p === "founder" ? `Since ${fmt(s?.joined)}` : "Limited to the first 1,000 Founders", p === "founder")}
@@ -199,7 +199,7 @@ PAGES.membership = {
           <div class="pay"><button class="btn btn--accent" data-link="donate" data-donate>Donate £10</button><button class="btn btn--paypal" data-link="paypal">PayPal</button></div>
           <p class="acc-muted">Card, Apple Pay & Google Pay through one secure checkout. Donations don’t unlock features — they keep Saorsa free for everyone.</p></section>
         <section class="acc-card"><span class="m-label">Other ways to give</span>
-          <div class="platforms">${[["kofi", "Ko-fi", "Tips & memberships"], ["buymeacoffee", "Buy Me a Coffee", "Quick tips"], ["opencollective", "Open Collective", "Public, transparent budget"], ["liberapay", "Liberapay", "Recurring, non-profit"], ["bitcoin", "Bitcoin / Lightning", "On-chain or instant"], ["monero", "Monero", "Private donations"]]
+          <div class="platforms">${[["kofi", "Ko-fi", "Tips & memberships"], ["buymeacoffee", "Buy Me a Coffee", "Quick tips"], ["bitcoin", "Bitcoin / Lightning", "On-chain or instant"]]
             .map(([k, n, d]) => `<button data-link="${k}">${n}<small>${d}</small></button>`).join("")}</div></section>
       </div>
       <section class="acc-card"><span class="m-label">Where your money goes</span>
@@ -399,7 +399,8 @@ PAGES.report = {
     const pickSite = () => {
       $("rpSite").innerHTML = sitePicker();
       const inp = $("rpSite").querySelector("input"); const list = $("rpSite").querySelector("ul");
-      const draw = () => { const q = inp.value.trim().toLowerCase(); const items = (q ? ctx.allSources().filter((x) => x.domain.includes(q) || (x.name || "").toLowerCase().includes(q)) : ctx.recent()).slice(0, 8);
+      const draw = () => { const q = inp.value.trim().toLowerCase(); const all = ctx.allSources().slice().sort((a, b) => a.domain.localeCompare(b.domain));
+        const items = q ? all.filter((x) => x.domain.includes(q) || (x.name || "").toLowerCase().includes(q)) : all;
         list.innerHTML = items.map((x) => `<li><button type="button" data-site="${esc(x.id)}"><span class="ini">${esc(x.domain[0].toUpperCase())}</span>${esc(x.domain)}<small>${esc(catOf(x.category)?.label || "")}</small></button></li>`).join("") || `<li class="acc-muted">${q ? "No site matches that." : "Start typing a site’s name."}</li>`; };
       inp.addEventListener("input", draw); draw(); inp.focus();
     };
@@ -425,4 +426,4 @@ PAGES.report = {
   },
 };
 const siteCard = (s) => `<div class="site-card"><span class="ini">${esc(s.domain[0].toUpperCase())}</span><div class="grow"><strong>${esc(s.domain)}</strong><small>Listed in: ${esc(catOf(s.category)?.label || "—")}${s.country ? ` · ${esc(s.country)}` : ""}</small></div><button type="button" class="m-textlink" data-change>Change site</button></div>`;
-const sitePicker = () => `<span class="field-label">Which site?</span><label class="search">${I.search}<input type="search" placeholder="Type the site’s name" autocomplete="off" spellcheck="false"></label><ul class="pick-sites"></ul>`;
+const sitePicker = () => `<span class="field-label">Which site? <small>${ctx.allSources().length} sites · type to filter</small></span><label class="search">${I.search}<input type="search" placeholder="Type the site’s name" autocomplete="off" spellcheck="false"></label><ul class="pick-sites"></ul>`;

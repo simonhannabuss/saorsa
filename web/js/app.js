@@ -1,5 +1,5 @@
 // Saorsa front end: left column, reader, report / suggest panels.
-import { CATEGORIES, SUB_FILTERS, SUPPORT_LINKS } from "./config.js";
+import { CATEGORIES, SUB_FILTERS, SUPPORT_LINKS, POCKETBASE_URL } from "./config.js";
 import { loadSources, sendReport, sendSuggestion, sendContact } from "./data.js";
 import { loadSettings, initBackground, initTweakPanel } from "./background.js";
 import { getSession, plan, canSave, previewPlan, setPreviewPlan, PREVIEW, refreshSession } from "./auth.js";
@@ -206,9 +206,16 @@ function openSource(s, { push = true } = {}) {
   } else if ((s.down_nights || 0) >= 2) {
     frame.src = "about:blank";
     showFallback(s, "down");
+  } else if (frameCache()[s.id]?.ok === false) {
+    frame.src = "about:blank";
+    showFallback(s, "blocked");
   } else {
     $("fallback").classList.add("is-hidden");
     startLoading(s);
+    loading.check = frameCheck(s).then((ok) => {
+      if (ok === false && state.current?.id === s.id) { frame.src = "about:blank"; showFallback(s, "blocked"); }
+      return ok;
+    });
     frame.src = s.url;
   }
 
@@ -238,11 +245,29 @@ function visibleFor(s) {
   return v.some((x) => x.id === s.id) ? v : state.sources.filter((x) => x.category === s.category).sort(byName);
 }
 
+/* ---------------- does the publisher allow framing? ---------------- */
+// Some sites refuse to be shown inside other sites; the browser then shows a
+// blank page and tells us nothing. The server checks the site's headers and
+// we remember the answer for 3 days.
+const frameCache = () => store.get("frameCheck", {});
+async function frameCheck(s) {
+  const c = frameCache()[s.id];
+  if (c && Date.now() - c.t < 3 * 864e5) return c.ok;
+  if (!POCKETBASE_URL) return null;
+  try {
+    const r = await fetch(`${POCKETBASE_URL}/api/saorsa/frame-check?url=${encodeURIComponent(s.url)}`, { signal: AbortSignal.timeout(7000) });
+    if (!r.ok) return null;
+    const { ok } = await r.json();
+    if (ok === true || ok === false) { const all = frameCache(); all[s.id] = { ok, t: Date.now() }; store.set("frameCheck", all); }
+    return ok ?? null;
+  } catch { return null; }
+}
+
 /* ---------------- loading a site (P7-22 / 23 / 24) ---------------- */
 // Something is always moving after a click: a thin bar under the toolbar and
 // "Opening site.com" with three waving dots. After ~1 s a reassurance line,
 // after ~6 s the choice to keep waiting or open the site in a new tab.
-const loading = { site: null, timers: [] };
+const loading = { site: null, timers: [], check: null };
 function setBar(pct, ms, ease = "ease-out") {
   const bar = $("progress").firstElementChild;
   bar.style.transition = ms ? `width ${ms}ms ${ease}` : "none";
@@ -464,11 +489,14 @@ function openShortcuts(back = openMenu) {
 }
 
 /* ---- Support card at the top of the menu (P7-29, version A) ---- */
-const supportCard = () => `<section class="sup" aria-label="Support Saorsa">
+const supportCard = () => `<div class="sup sup--plans" role="button" tabindex="0" data-act="support" aria-label="Membership: see the plans">
   <div class="sup__head"><span class="sup__heart">${ICON.heart}</span><div><strong>Keep Saorsa independent</strong><small>No ads. No paywall. Funded by readers.</small></div></div>
-  <button class="tier tier--gold" data-link="founder"><span class="tier__ic">${ICON.star}</span><span class="tier__txt"><b>Founder <em>Best value</em></b><small>Saved favourites for life + badge</small></span><span class="tier__price"><b>£29</b><small>once</small></span></button>
-  <button class="tier" data-link="monthly"><span class="tier__ic tier__ic--red">${ICON.heart}</span><span class="tier__txt"><b>Supporter</b><small>Keeps Saorsa running</small></span><span class="tier__price"><b>£3</b><small>a month</small></span></button>
-  <div class="sup__or"><span></span>or give once<span></span></div>
+  <div class="tier tier--gold"><span class="tier__ic">${ICON.star}</span><span class="tier__txt"><b>Founder <em>Best value</em></b><small>Saved favourites for life + badge</small></span><span class="tier__price"><b>£29</b><small>once</small></span></div>
+  <div class="tier"><span class="tier__ic tier__ic--red">${ICON.heart}</span><span class="tier__txt"><b>Supporter</b><small>Keeps Saorsa running</small></span><span class="tier__price"><b>£3</b><small>a month</small></span></div>
+  <span class="sup__more">See the plans & what’s included ${ICON.chev}</span>
+</div>
+<section class="sup sup--give" aria-label="Give once">
+  <span class="m-label">Give once</span>
   <div class="sup__amts">${[3, 5, 10, 25].map((a) => `<button data-amt="${a}" class="${a === 10 ? "is-on" : ""}">£${a}</button>`).join("")}<button data-amt="other">Other</button></div>
   <div class="sup__pay"><button class="btn btn--accent" data-link="donate" data-donate>Donate £10</button><button class="btn btn--paypal" data-link="paypal">PayPal</button></div>
   <button class="m-textlink" data-act="support">More ways to give →</button>
@@ -476,7 +504,8 @@ const supportCard = () => `<section class="sup" aria-label="Support Saorsa">
 
 function wireSupportCard(root) {
   let amount = 10;
-  const card = root.querySelector(".sup"); if (!card) return;
+  root.querySelector(".sup--plans")?.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSupport(); } });
+  const card = root.querySelector(".sup--give"); if (!card) return;
   card.addEventListener("click", (e) => {
     const a = e.target.closest("[data-amt]");
     if (a) {
@@ -632,7 +661,14 @@ $("fbRetry").addEventListener("click", () => {
   $("fallback").classList.add("is-hidden");
   startLoading(s); $("frame").src = "about:blank"; setTimeout(() => { $("frame").src = s.url; }, 0);
 });
-$("frame").addEventListener("load", () => { if (loading.site && $("frame").getAttribute("src") !== "about:blank") finishLoading(); });
+$("frame").addEventListener("load", () => {
+  const site = loading.site;
+  if (!site || $("frame").getAttribute("src") === "about:blank") return;
+  // wait (briefly) for the framing check, so a refused page never flashes up
+  Promise.race([loading.check, new Promise((r) => setTimeout(() => r(null), 2500))]).then((ok) => {
+    if (ok !== false && loading.site === site) finishLoading();
+  });
+});
 $("ldWait").addEventListener("click", keepWaiting);
 $("ldReport").addEventListener("click", () => reportBroken(loading.site || state.current));
 $("fbReport").addEventListener("click", () => reportBroken());
