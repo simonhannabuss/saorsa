@@ -231,8 +231,8 @@ textarea, .text-input { width: 100%; border: 1px solid var(--border-control); ba
 .panel__body .divider-h { flex: none; margin: 2px 0; }
 /* Section headings: same style as "Keep Saorsa independent" */
 .m-label { display: block; font-size: 14px; font-weight: 700; color: var(--text); letter-spacing: 0; text-transform: none; }
-/* the account-area side menu keeps small group labels, so they don't compete with the links */
-.area-nav .m-label, .acc-nav .m-label { font-size: 11.5px; letter-spacing: .06em; color: var(--text-3); text-transform: uppercase; }
+
+.area-nav .m-label, .acc-nav .m-label { font-size: 14px; }
 .m-link { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border: 0; border-radius: var(--radius); background: var(--surface-control); color: var(--text); text-align: left; width: 100%; }
 .m-link:hover { background: var(--surface-hover); }
 .m-link > svg:first-child { width: 16px; height: 16px; color: var(--text-2); }
@@ -539,7 +539,7 @@ body.tab-other #browseControls > .divider-h, body.tab-other .filters, body.tab-o
 body.is-account .side, body.is-account .rail { opacity: 0; pointer-events: none; }
 /* Phase 8 — full-window account area */
 .area-nav { width: 260px; flex: none; display: flex; flex-direction: column; gap: 3px; padding: 22px 16px 20px; background: var(--surface-sidebar); box-shadow: 6px 0 20px rgba(0,0,0,.28); overflow-y: auto; }
-.area-nav .m-label { padding: 16px 10px 8px; }
+.area-nav .m-label { padding: 18px 10px 6px; }
 .area-nav button { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font-size: 13.5px; font-weight: 600; text-align: left; }
 .area-nav button:hover { background: var(--surface-hover); color: var(--text); }
 .area-nav button.is-on { background: var(--surface-elevated); color: var(--text); }
