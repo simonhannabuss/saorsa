@@ -259,7 +259,8 @@ PAGES.membership = {
       <section class="acc-card"><span class="m-label">Where your money goes</span>
         <div class="money-goes"><div><b>Servers & site checks</b><small>Hosting, the nightly link checker and backups</small></div>
         <div><b>Finding new sources</b><small>Reviewing suggestions and new categories</small></div>
-        <div><b>Staying ad-free</b><small>No ads, no trackers, no paywall on the news</small></div></div></section>`;
+        <div><b>Staying ad-free</b><small>No ads, no trackers, no paywall on the news</small></div></div></section>
+      <p class="area-legal">Prices include VAT where it applies. Supporter renews monthly until you cancel; Founder is a one-off payment. Changed your mind? Ask within 14 days for a full refund. <a href="/terms.html#memberships" target="_blank">Terms</a> · <a href="/privacy.html" target="_blank">Privacy</a></p>`;
   },
   wire(main) {
     let amount = 10;

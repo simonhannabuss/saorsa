@@ -599,7 +599,7 @@ function openMenu() {
       <button class="m-link" data-act="settings">${ICON.sliders}<span class="m-txt">Settings<small>Reading, appearance${getSession() ? ", emails" : ""}</small></span>${ICON.chev}</button>
     </section>
   </div>
-  <footer class="m-foot"><button data-act="keys">${ICON.keys} Shortcuts <kbd>?</kbd></button></footer>`);
+  <footer class="m-foot"><button data-act="keys">${ICON.keys} Shortcuts <kbd>?</kbd></button><span class="grow"></span><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></footer>`);
   // listen on the menu's own elements (they are rebuilt each time), not on #panel
   const onClick = (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act;
@@ -780,9 +780,10 @@ function routeFromHash(push) {
     afterCheckout(th[1], openThanks);
     return;
   }
-  if (location.hash === "#/membership") {
+  const ap = location.hash.match(/^#\/(membership|settings|suggest|contact|report|saved|how-we-rate)$/);
+  if (ap) {
     history.replaceState(null, "", location.pathname + location.search);
-    openArea("membership");
+    if (ap[1] === "how-we-rate") { closeArea(); openHowWeRate(null); } else openArea(ap[1]);
     return;
   }
   const em = location.hash.match(/^#\/(reset|verify)\/([\w.-]+)$/);

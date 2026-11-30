@@ -130,7 +130,7 @@ export function openSignIn(opts = {}) {
       <div class="m-meter" id="siMeter"><i></i><span>At least ${MIN_PASSWORD} characters</span></div>
       <button class="btn btn--accent m-btn" type="submit" id="siGo">Create account ${I.arrow}</button>
     </form>
-    <p class="m-note">We’ll email you a link to confirm your address. Saorsa stays free to read — an account is for saving and syncing.</p>`;
+    <p class="m-note">We’ll email you a link to confirm your address. By creating an account you agree to our <a href="/terms.html" target="_blank">Terms</a> and <a href="/privacy.html" target="_blank">Privacy policy</a>.</p>`;
   modalOpen() ? swapModal(html) : openModal(html);
   const m = modalEl(); wireEyes(m);
   m.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => openSignIn({ ...opts, mode: b.dataset.mode, email: $("siEmail").value.trim() })));
@@ -322,6 +322,7 @@ export function openPaywall({ site = null } = {}) {
         <small class="plan__note">Limited to the first 1,000 Founders</small></div>
     </div>
     <div class="pw-pay">${I.shield}<span>Secure checkout ·</span><b>Card</b><b>Apple Pay</b><b>Google Pay</b><b>PayPal</b></div>
+    <p class="pw-legal">Prices include VAT where it applies. 14-day refund if you change your mind · <a href="/terms.html#memberships" target="_blank">Terms</a> · <a href="/privacy.html" target="_blank">Privacy</a></p>
     <div class="pw-foot">${p === "anon" ? '<span>Already a member?</span><button class="m-textlink" id="pwSignIn">Sign in</button><span class="pw-dot">·</span>' : ""}<button class="m-textlink" id="pwAll">All plans & ways to give →</button><span class="grow"></span><button class="m-textlink m-textlink--grey" data-mclose>Maybe later</button></div>`, { wide: true });
   const m = $("modalRoot").querySelector(".modal");
   m.addEventListener("click", (e) => {

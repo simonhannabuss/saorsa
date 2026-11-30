@@ -5,6 +5,8 @@ RewriteEngine On
 RewriteCond %{HTTP_HOST} ^www\.saorsa\.space$ [NC,OR]
 RewriteCond %{HTTPS} off
 RewriteRule ^(.*)$ https://saorsa.space/$1 [R=301,L]
+# short addresses for the plain pages
+RewriteRule ^(privacy|terms)/?$ $1.html [L]
 
 # 2. Always check for a newer version of the pages, scripts and styles,
 #    so a deploy shows up straight away instead of an old saved copy.
