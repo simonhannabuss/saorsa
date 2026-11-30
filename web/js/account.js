@@ -344,7 +344,7 @@ export function openThanks(kind, ok = true) {
     : "Your payment went through. Your plan can take a minute to appear — refresh the page shortly. A receipt is on its way to your email.";
   openModal(`<button class="icon-btn m-x" data-mclose aria-label="Close">${I.x}</button>
     <div class="m-welcome">
-      <span class="pw-icon">${kind === "founder" ? I.star : "♥"}</span>
+      <span class="pw-icon ${kind === "founder" ? "" : "pw-icon--red"}">${kind === "founder" ? I.star : "♥"}</span>
       <h2 class="m-title">${title}${s?.name && kind !== "donation" ? `, ${esc(s.name)}` : ""}</h2>
       ${kind !== "donation" && ok ? founderBadge(s) : ""}
       <p class="m-sub">${line}</p>
