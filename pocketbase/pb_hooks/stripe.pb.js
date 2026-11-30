@@ -110,16 +110,16 @@ routerAdd("POST", "/api/saorsa/stripe-webhook", (e) => {
           u.set("founder", true);
           u.set("founder_number", L.nextFounderNumber());
           e.app.save(u);
-          L.tellAdmins(`Saorsa · New Founder #${u.getInt("founder_number")}`, `${u.getString("name") || ""} <${u.email()}> became Founder #${u.getInt("founder_number")} (£29).`);
+          L.tellAdmins(`Saorsa · New Founder #${u.getInt("founder_number")}`, `${u.getString("name") || ""} <${u.email()}> became Founder #${u.getInt("founder_number")} (${((obj.amount_total || 0) / 100).toFixed(2)} ${String(obj.currency || "").toUpperCase()}).`);
         } else e.app.save(u);
       } else if (kind === "supporter" && u) {
         u.set("supporter", true);
         if (obj.subscription) u.set("stripe_subscription", obj.subscription);
         e.app.save(u);
-        L.tellAdmins("Saorsa · New Supporter", `${u.getString("name") || ""} <${u.email()}> is now a Supporter (£3 a month).`);
+        L.tellAdmins("Saorsa · New Supporter", `${u.getString("name") || ""} <${u.email()}> is now a Supporter.`);
       } else if (kind === "donation") {
-        const amt = ((obj.amount_total || 0) / 100).toFixed(2);
-        L.tellAdmins(`Saorsa · Donation £${amt}`, `A one-off donation of £${amt}${obj.customer_details && obj.customer_details.email ? ` from ${obj.customer_details.email}` : ""}. Thank you, reader!`);
+        const amt = ((obj.amount_total || 0) / 100).toFixed(2) + " " + String(obj.currency || "").toUpperCase();
+        L.tellAdmins(`Saorsa · Donation ${amt}`, `A one-off donation of ${amt}${obj.customer_details && obj.customer_details.email ? ` from ${obj.customer_details.email}` : ""}. Thank you, reader!`);
       }
     }
     if (ev.type === "customer.subscription.updated" || ev.type === "customer.subscription.deleted") {

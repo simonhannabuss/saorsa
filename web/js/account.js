@@ -317,7 +317,7 @@ export function openPaywall({ site = null } = {}) {
       <div class="plan ${p === "founder" ? "" : "plan--hi"} ${p === "supporter" ? "is-mine" : ""}"><h3>Supporter</h3><p class="plan__price">£3 <small>/ month</small></p><ul>${benefit("Everything in Free")}${benefit("Saved favourites, synced across devices")}${benefit("Supporter badge")}</ul>
         ${p === "supporter" ? '<button class="btn plan__btn plan__btn--grey" disabled>✓ Your plan</button>' : p === "founder" ? '<button class="btn plan__btn plan__btn--grey" disabled>Included in Founder</button>' : '<button class="btn plan__btn plan__btn--white" data-link="monthly">Support monthly · £3</button>'}
         <small class="plan__note">Cancel anytime</small></div>
-      <div class="plan plan--gold ${p === "founder" ? "is-mine" : ""}"><h3>Founder <em>BEST VALUE</em></h3><p class="plan__price">£29 <small>one-off</small></p><ul>${benefit("Everything, for life")}${benefit("Saved favourites + your own lists")}${benefit("Founder badge & name on the About page")}</ul>
+      <div class="plan plan--gold ${p === "founder" ? "is-mine" : ""}"><h3>Founder <em>BEST VALUE</em></h3><p class="plan__price">£24.99 <small>one-off</small></p><ul>${benefit("Everything, for life")}${benefit("Saved favourites + your own lists")}${benefit("Founder badge & name on the About page")}</ul>
         <button class="btn plan__btn plan__btn--gold" data-link="founder" ${p === "founder" ? "disabled" : ""}>${p === "founder" ? "✓ Your plan" : "Become a Founder"}</button>
         <small class="plan__note">Limited to the first 1,000 Founders</small></div>
     </div>

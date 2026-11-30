@@ -1,6 +1,6 @@
 # Setting up Stripe for Saorsa
 
-Supporter (£3 a month), Founder (£29 once, first 1,000) and one-off donations go
+Supporter (£3 a month), Founder (£24.99 once, first 1,000) and one-off donations go
 through Stripe Checkout. When a payment completes, Stripe tells PocketBase
 (the webhook) and the reader's account becomes Supporter or Founder by itself.
 
@@ -25,7 +25,7 @@ Product catalogue → **+ Add product**
 | Product   | Price                              | Copy this            |
 |-----------|------------------------------------|----------------------|
 | Supporter | £3.00 GBP, **Recurring**, Monthly  | the Price ID `price_…` |
-| Founder   | £29.00 GBP, **One-off**            | the Price ID `price_…` |
+| Founder   | £24.99.00 GBP, **One-off**            | the Price ID `price_…` |
 
 Donations need no product: the site sends the amount the reader picked.
 

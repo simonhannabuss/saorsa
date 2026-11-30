@@ -551,7 +551,7 @@ function openShortcuts(back = openMenu) {
 /* ---- Support card at the top of the menu (P7-29, version A) ---- */
 const supportCard = () => `<div class="sup sup--plans" role="button" tabindex="0" data-act="support" aria-label="Membership: see the plans">
   <div class="sup__head"><span class="sup__heart">${ICON.heart}</span><div><strong>Keep Saorsa independent</strong><small>No ads. No paywall. Funded by readers.</small></div></div>
-  <div class="tier tier--gold"><span class="tier__ic">${ICON.star}</span><span class="tier__txt"><b>Founder <em>Best value</em></b><small>Saved favourites for life + badge</small></span><span class="tier__price"><b>£29</b><small>once</small></span></div>
+  <div class="tier tier--gold"><span class="tier__ic">${ICON.star}</span><span class="tier__txt"><b>Founder <em>Best value</em></b><small>Saved favourites for life + badge</small></span><span class="tier__price"><b>£24.99</b><small>once</small></span></div>
   <div class="tier tier--hi"><span class="tier__ic tier__ic--red">${ICON.heart}</span><span class="tier__txt"><b>Supporter</b><small>Keeps Saorsa running</small></span><span class="tier__price"><b>£3</b><small>a month</small></span></div>
   <button class="m-textlink" data-act="support" tabindex="-1">See the plans & what’s included →</button>
 </div>

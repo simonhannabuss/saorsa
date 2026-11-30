@@ -243,7 +243,7 @@ PAGES.membership = {
         ${planCard("Supporter", "£3", "/ month", ["Everything in Free", "Saved favourites, synced across devices", "Supporter badge"],
           p === "supporter" ? '<button class="btn plan__btn plan__btn--grey" disabled>✓ Your plan</button>' : p === "founder" ? '<button class="btn plan__btn plan__btn--grey" disabled>Included in Founder</button>' : '<button class="btn plan__btn plan__btn--white" data-link="monthly">Support monthly · £3</button>',
           false, "", p === "supporter" ? '<button class="m-textlink" data-billing>Manage or cancel</button>' : "Cancel anytime", p === "supporter", p !== "founder")}
-        ${planCard("Founder", "£29", "one-off", ["Everything, for life", "Saved favourites + your own lists", "Founder badge & name on the About page"],
+        ${planCard("Founder", "£24.99", "one-off", ["Everything, for life", "Saved favourites + your own lists", "Founder badge & name on the About page"],
           p === "founder" ? `<button class="btn plan__btn plan__btn--gold" disabled>✓ Your plan${s?.founderNo ? ` · Founder #${String(s.founderNo).padStart(4, "0")}` : ""}</button>` : '<button class="btn plan__btn plan__btn--gold" data-link="founder">Become a Founder</button>',
           true, "BEST VALUE", p === "founder" ? `Since ${fmt(s?.joined)}` : "Limited to the first 1,000 Founders", p === "founder")}
       </div>
